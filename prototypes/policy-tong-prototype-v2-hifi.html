@@ -1,0 +1,3080 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>政策通 · 高保真交互原型 V2</title>
+  <style>
+    :root {
+      --sidebar-bg: #eef3fa;
+      --sidebar-hover: #e2ebf8;
+      --sidebar-active: #d5e5fd;
+      --sidebar-border: #dfe7f2;
+
+      --canvas-bg: #ffffff;
+      --reader-bg: #f6f8fb;
+      --paper-bg: #ffffff;
+
+      --text-primary: #111827;
+      --text-secondary: #374151;
+      --text-tertiary: #64748b;
+      --text-muted: #94a3b8;
+
+      --blue-primary: #2563eb;
+      --blue-deep: #1e3a8a;
+      --blue-soft: #eef4ff;
+      --blue-tint: #e6eefc;
+      --blue-border: #d4e2f8;
+
+      --border-hairline: #edf1f7;
+      --border-default: #e2e8f0;
+      --border-input: #d7e0ec;
+
+      --mark-bg: #fef0b3;
+      --bookmark: #e2a73b;
+
+      --status-ok: #059669;
+      --status-warn: #b45309;
+      --status-danger: #be123c;
+
+      --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font-sans);
+      background: var(--canvas-bg);
+      color: var(--text-primary);
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    .svg-icon {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* ==================== APP 3-COLUMN SHELL ==================== */
+    .app-shell {
+      display: flex;
+      height: 100vh;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    /* ==================== LEFT SIDEBAR ==================== */
+    .sidebar {
+      width: 216px;
+      flex-shrink: 0;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--sidebar-border);
+      display: flex;
+      flex-direction: column;
+      padding: 18px 14px 16px;
+      user-select: none;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 2px 6px 16px;
+    }
+
+    .brand-name {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: #0f172a;
+    }
+
+    .btn-new-chat {
+      width: 100%;
+      height: 42px;
+      background: #ffffff;
+      border: 1px solid #e3ebf6;
+      border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: #111827;
+      margin-bottom: 16px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-new-chat:hover {
+      border-color: #c7d9f6;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.09);
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-item {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14.5px;
+      font-weight: 500;
+      color: #1e293b;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .nav-item-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-item:hover {
+      background: var(--sidebar-hover);
+    }
+
+    .nav-item.active {
+      background: var(--sidebar-active);
+      color: var(--blue-primary);
+      font-weight: 600;
+    }
+
+    .nav-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--blue-primary);
+    }
+
+    .history-section {
+      margin-top: 26px;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .history-label {
+      font-size: 12px;
+      color: var(--text-tertiary);
+      padding: 0 10px 8px;
+      font-weight: 500;
+    }
+
+    .history-item {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      color: #1e293b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background 0.12s ease;
+    }
+
+    .history-item:hover {
+      background: var(--sidebar-hover);
+    }
+
+    .history-item.active {
+      background: rgba(255, 255, 255, 0.72);
+      color: #0f172a;
+      font-weight: 600;
+    }
+
+    .sidebar-footer {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(203, 213, 225, 0.45);
+      position: relative;
+    }
+
+    .mode-trigger {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #1e293b;
+      transition: background 0.14s ease;
+    }
+
+    .mode-trigger:hover {
+      background: var(--sidebar-hover);
+    }
+
+    .mode-menu {
+      position: absolute;
+      bottom: 48px;
+      left: 0;
+      width: 244px;
+      background: #ffffff;
+      border: 1px solid var(--border-default);
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+      padding: 6px;
+      z-index: 500;
+      display: none;
+    }
+
+    .mode-menu.open {
+      display: block;
+    }
+
+    .mode-option {
+      width: 100%;
+      text-align: left;
+      padding: 9px 10px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: background 0.12s ease;
+    }
+
+    .mode-option:hover {
+      background: #f4f7fc;
+    }
+
+    .mode-option.selected {
+      background: var(--blue-soft);
+    }
+
+    .mode-option-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mode-option-desc {
+      font-size: 11.5px;
+      color: var(--text-tertiary);
+    }
+
+    .menu-divider {
+      height: 1px;
+      background: var(--border-hairline);
+      margin: 6px 4px;
+    }
+
+    /* ==================== CENTER MAIN STAGE ==================== */
+    .center-stage {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--canvas-bg);
+      position: relative;
+    }
+
+    .top-bar {
+      height: 54px;
+      flex-shrink: 0;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      z-index: 40;
+    }
+
+    .region-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-primary);
+      padding: 5px 8px;
+      border-radius: 8px;
+    }
+
+    .region-btn:hover {
+      background: #f5f7fb;
+    }
+
+    .region-popover {
+      position: absolute;
+      top: 48px;
+      left: 24px;
+      width: 210px;
+      background: #ffffff;
+      border: 1px solid var(--border-default);
+      border-radius: 10px;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.1);
+      padding: 6px;
+      display: none;
+      z-index: 200;
+    }
+
+    .region-popover.open {
+      display: block;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+    }
+
+    .mock-pill {
+      background: #eef2f7;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 11px;
+      border-radius: 999px;
+      transition: background 0.15s ease;
+    }
+
+    .mock-pill:hover {
+      background: #e2e8f0;
+    }
+
+    .mock-popover {
+      position: absolute;
+      top: 40px;
+      right: 0;
+      width: 310px;
+      background: #ffffff;
+      border: 1px solid var(--border-default);
+      border-radius: 10px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+      padding: 14px 16px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      display: none;
+      z-index: 200;
+      line-height: 1.6;
+    }
+
+    .mock-popover.open {
+      display: block;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #475569;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .icon-btn:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    .reopen-reader-btn {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--blue-primary);
+      background: var(--blue-soft);
+      padding: 5px 11px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .reopen-reader-btn:hover {
+      background: #dce8ff;
+    }
+
+    /* Scrollable Center Content */
+    .center-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 32px 32px;
+    }
+
+    .consult-inner {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    /* Context Strip (Proxy / Manager quiet indicator) */
+    .context-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--text-tertiary);
+      background: #f7f9fc;
+      padding: 7px 14px;
+      border-radius: 9px;
+      margin-bottom: 18px;
+    }
+
+    /* Initial Welcome / Idle Screen */
+    .welcome-wrap {
+      max-width: 620px;
+      margin: 56px auto 0;
+    }
+
+    .welcome-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .welcome-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.01em;
+    }
+
+    .welcome-sub {
+      font-size: 14.5px;
+      color: var(--text-tertiary);
+      margin-bottom: 28px;
+    }
+
+    .starter-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 720px) {
+      .starter-list {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .starter-btn {
+      text-align: left;
+      padding: 13px 15px;
+      border-radius: 12px;
+      border: 1px solid #e6ecf5;
+      background: #fafcff;
+      transition: all 0.15s ease;
+    }
+
+    .starter-btn:hover {
+      border-color: #bfd4f8;
+      background: #f2f7ff;
+    }
+
+    .starter-tag {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--blue-primary);
+      margin-bottom: 4px;
+    }
+
+    .starter-q {
+      font-size: 13.5px;
+      color: #1e293b;
+      line-height: 1.5;
+    }
+
+    /* User Bubble (Matches Reference Image!) */
+    .user-bubble-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 26px;
+    }
+
+    .user-bubble {
+      max-width: 84%;
+      background: var(--blue-tint);
+      color: #111827;
+      padding: 11px 18px;
+      border-radius: 14px;
+      font-size: 15px;
+      line-height: 1.55;
+      font-weight: 400;
+    }
+
+    /* Loading / Querying State */
+    .loading-block {
+      padding: 6px 0;
+    }
+
+    .loading-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #1e293b;
+      margin-bottom: 14px;
+    }
+
+    .pulse-logo {
+      animation: pulseLogo 1.3s ease-in-out infinite;
+    }
+
+    @keyframes pulseLogo {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.95); }
+    }
+
+    .skeleton-line {
+      height: 13px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #f1f5f9 25%, #e6eef9 50%, #f1f5f9 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite linear;
+      margin-bottom: 10px;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* AI Structured Answer (Pure Canvas, Zero Nested Cards!) */
+    .ai-headline-row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 18px;
+    }
+
+    .ai-headline {
+      font-size: 22px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.38;
+      letter-spacing: -0.01em;
+    }
+
+    .ai-points {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-left: 6px;
+    }
+
+    .ai-point {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 15px;
+      color: #1f2937;
+      line-height: 1.6;
+    }
+
+    .ai-point-icon {
+      margin-top: 3px;
+      color: #475569;
+    }
+
+    .ai-point strong {
+      font-weight: 700;
+      color: #0f172a;
+      margin-right: 6px;
+    }
+
+    /* Inline Citation Number [1] [2] (Matches Reference Image!) */
+    .cite-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 21px;
+      padding: 0 5px;
+      margin-left: 4px;
+      border-radius: 5px;
+      background: var(--blue-soft);
+      color: var(--blue-primary);
+      font-size: 12.5px;
+      font-weight: 600;
+      vertical-align: 1px;
+      transition: all 0.14s ease;
+    }
+
+    .cite-num:hover, .cite-num.active {
+      background: var(--blue-primary);
+      color: #ffffff;
+    }
+
+    .answer-links-row {
+      margin-top: 16px;
+      padding-left: 6px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 14px;
+    }
+
+    .primary-link {
+      color: #1d4ed8;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .primary-link:hover {
+      text-decoration: underline;
+    }
+
+    .subtle-link {
+      color: var(--text-tertiary);
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .subtle-link:hover {
+      color: var(--text-primary);
+    }
+
+    .subtle-link.open {
+      color: var(--blue-primary);
+      font-weight: 500;
+    }
+
+    /* Inline Progressive Disclosure Area (No heavy cards!) */
+    .inline-disclosure {
+      margin-top: 14px;
+      padding: 14px 16px;
+      background: #fafcff;
+      border-left: 2.5px solid #c7daf8;
+      border-radius: 0 8px 8px 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    .diff-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 6px;
+    }
+
+    .diff-table th, .diff-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #e6ecf5;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .diff-table th {
+      color: var(--text-tertiary);
+      font-weight: 600;
+    }
+
+    /* Step-by-Step Dynamic Follow-up Card (Exact Reference Visual!) */
+    .stepper-card {
+      margin-top: 22px;
+      background: var(--blue-soft);
+      border-radius: 14px;
+      padding: 20px 22px;
+    }
+
+    .stepper-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .stepper-q {
+      font-size: 16.5px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .stepper-count {
+      font-size: 13px;
+      color: var(--text-tertiary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .stepper-options {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .step-opt-btn {
+      background: #ffffff;
+      border: 1px solid #d9e4f5;
+      border-radius: 9px;
+      padding: 8px 22px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #1e293b;
+      transition: all 0.14s ease;
+    }
+
+    .step-opt-btn:hover {
+      border-color: var(--blue-primary);
+      color: var(--blue-primary);
+    }
+
+    .step-opt-btn.selected {
+      background: var(--blue-primary);
+      border-color: var(--blue-primary);
+      color: #ffffff;
+    }
+
+    .stepper-foot {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-tertiary);
+    }
+
+    /* Completed Condition Bar + Next Steps */
+    .completed-cond-bar {
+      margin-top: 20px;
+      padding: 11px 16px;
+      background: #f5f8fd;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .next-steps-block {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .next-steps-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      margin-bottom: 8px;
+    }
+
+    .next-steps-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 14px;
+      color: #1e293b;
+    }
+
+    /* Bank Account Manager Structured Section (Restrained, Minimal) */
+    .rm-section {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid #e2e8f2;
+    }
+
+    .rm-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .rm-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .rm-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px 22px;
+    }
+
+    @media (max-width: 760px) {
+      .rm-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .rm-item-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #0f172a;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .rm-subtag {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-tertiary);
+    }
+
+    .rm-text {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .rm-redline {
+      margin-top: 8px;
+      padding-left: 10px;
+      border-left: 2px solid #e11d48;
+      font-size: 12.5px;
+      color: #be123c;
+      line-height: 1.55;
+    }
+
+    /* Follow-up Conversation Turns */
+    .followup-turns {
+      margin-top: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Bottom Docked Composer (Matches Reference Image!) */
+    .composer-dock {
+      flex-shrink: 0;
+      padding: 12px 32px 20px;
+      background: linear-gradient(180deg, rgba(255,255,255,0) 0%, #ffffff 28%);
+    }
+
+    .composer-inner {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .quick-prompts {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .quick-chip {
+      font-size: 12.5px;
+      color: #475569;
+      background: #f5f8fc;
+      border: 1px solid #e4ebf5;
+      padding: 4px 12px;
+      border-radius: 999px;
+      transition: all 0.14s ease;
+    }
+
+    .quick-chip:hover {
+      border-color: #bfd4f8;
+      color: var(--blue-primary);
+      background: var(--blue-soft);
+    }
+
+    .composer-pill {
+      display: flex;
+      align-items: center;
+      height: 48px;
+      padding: 5px 6px 5px 18px;
+      background: #ffffff;
+      border: 1px solid var(--border-input);
+      border-radius: 999px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .composer-pill:focus-within {
+      border-color: var(--blue-primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .composer-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 14.5px;
+      color: var(--text-primary);
+    }
+
+    .composer-input::placeholder {
+      color: #94a3b8;
+    }
+
+    .send-circle-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--blue-primary);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.14s ease, transform 0.12s ease;
+    }
+
+    .send-circle-btn:hover {
+      background: #1d4ed8;
+    }
+
+    /* ==================== POLICY LIBRARY & SUBSCRIPTIONS VIEWS ==================== */
+    .page-inner {
+      max-width: 740px;
+      margin: 0 auto;
+    }
+
+    .page-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+
+    .page-sub {
+      font-size: 13.5px;
+      color: var(--text-tertiary);
+      margin-bottom: 20px;
+    }
+
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 220px;
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--border-input);
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+    }
+
+    .search-box input {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-size: 13.5px;
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: 4px;
+    }
+
+    .filter-pill {
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: var(--text-tertiary);
+    }
+
+    .filter-pill:hover {
+      background: #f1f5f9;
+      color: var(--text-primary);
+    }
+
+    .filter-pill.active {
+      background: var(--blue-soft);
+      color: var(--blue-primary);
+      font-weight: 600;
+    }
+
+    .policy-list-item {
+      padding: 18px 0;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .policy-status-text {
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* ==================== RIGHT POLICY SOURCE READER (Exact Reference Visual!) ==================== */
+    .policy-reader {
+      width: 410px;
+      flex-shrink: 0;
+      background: var(--reader-bg);
+      border-left: 1px solid var(--sidebar-border);
+      display: none;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    .policy-reader.open {
+      display: flex;
+    }
+
+    @media (max-width: 1060px) {
+      .policy-reader.open {
+        position: fixed;
+        right: 0;
+        top: 0;
+        width: min(410px, 92vw);
+        z-index: 300;
+        box-shadow: -8px 0 28px rgba(15, 23, 42, 0.12);
+      }
+    }
+
+    .reader-top {
+      height: 54px;
+      flex-shrink: 0;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .reader-heading {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .reader-tabs {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      padding: 0 22px;
+      border-bottom: 1px solid #e4e9f2;
+      flex-shrink: 0;
+      overflow-x: auto;
+    }
+
+    .reader-tab {
+      padding: 10px 2px 11px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #64748b;
+      border-bottom: 2.5px solid transparent;
+      white-space: nowrap;
+      transition: color 0.14s ease;
+    }
+
+    .reader-tab:hover {
+      color: #1e293b;
+    }
+
+    .reader-tab.active {
+      color: var(--blue-deep);
+      font-weight: 700;
+      border-bottom-color: var(--blue-deep);
+    }
+
+    .reader-tab sup {
+      font-size: 10.5px;
+      margin-left: 2px;
+    }
+
+    .reader-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .paper-sheet {
+      flex: 1;
+      background: var(--paper-bg);
+      border-radius: 12px;
+      border: 1px solid #eaeff6;
+      padding: 28px 24px 22px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+    }
+
+    .paper-title {
+      text-align: center;
+      font-size: 19px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.4;
+      margin-bottom: 8px;
+    }
+
+    .paper-subtitle {
+      text-align: center;
+      font-size: 12.5px;
+      color: #64748b;
+      margin-bottom: 18px;
+    }
+
+    .paper-status-alert {
+      margin-bottom: 16px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .paper-rule {
+      height: 1px;
+      background: #dce3ee;
+      margin-bottom: 22px;
+    }
+
+    .paper-clauses {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .paper-clause {
+      padding: 4px 2px;
+      transition: opacity 0.2s ease;
+    }
+
+    .paper-clause-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 10px;
+    }
+
+    .paper-clause-body {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 14.5px;
+      color: #1f2937;
+      line-height: 1.8;
+    }
+
+    .bookmark-slot {
+      width: 14px;
+      flex-shrink: 0;
+      padding-top: 5px;
+    }
+
+    .hl-mark {
+      background: var(--mark-bg);
+      color: #0f172a;
+      padding: 1px 3px;
+      border-radius: 3px;
+    }
+
+    .paper-footer {
+      margin-top: 28px;
+      padding-top: 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12.5px;
+      color: #94a3b8;
+    }
+
+    .paper-footer-line {
+      flex: 1;
+      height: 1px;
+      background: #e5ebf3;
+    }
+
+    /* ==================== SEPARATED TEST CONSOLE (HIDDEN BY DEFAULT) ==================== */
+    .test-console {
+      position: fixed;
+      bottom: 64px;
+      left: 228px;
+      width: 390px;
+      background: #0f172a;
+      color: #f1f5f9;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.28);
+      padding: 16px;
+      z-index: 9000;
+      display: none;
+      font-size: 12.5px;
+    }
+
+    .test-console.open {
+      display: block;
+    }
+
+    .test-btn {
+      width: 100%;
+      text-align: left;
+      padding: 7px 10px;
+      border-radius: 7px;
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .test-btn:hover {
+      background: #334155;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 13px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+      z-index: 9999;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- LEFT NAVIGATION & HISTORY SIDEBAR -->
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <!-- CENTER CONVERSATION / LIBRARY / SUBSCRIPTIONS STAGE -->
+    <main class="center-stage">
+      <header class="top-bar" id="top-bar"></header>
+      <div class="center-scroll" id="center-scroll"></div>
+      <div class="composer-dock" id="composer-dock"></div>
+    </main>
+
+    <!-- RIGHT COLLAPSIBLE POLICY ORIGINAL READER -->
+    <aside class="policy-reader" id="policy-reader" aria-label="政策原文阅读区域"></aside>
+  </div>
+
+  <!-- HIDDEN-BY-DEFAULT PROTOTYPE TEST CONSOLE -->
+  <section class="test-console" id="test-console" aria-label="原型测试控制台"></section>
+  <div class="toast" id="toast"></div>
+
+  <!-- ========================================================================
+       PURE POLICY DOMAIN ENGINE (Strictly aligned with PRD rules, mock data only)
+       ======================================================================== -->
+  <script>
+    const PolicyEngineHiFi = (() => {
+      const DEMO_TODAY = '2026-12-27';
+
+      const POLICIES = {
+        'P-2025-RENT': {
+          id: 'P-2025-RENT',
+          tabLabel: '房租',
+          title: '关于优化租赁住房提取住房公积金有关事项的通知',
+          shortTitle: '租赁住房提取通知',
+          docCode: '琼公积金规〔2025〕3号',
+          issuer: '海南省住房公积金管理局',
+          publishDate: '2025-04-15',
+          effectiveDate: '2025-05-01',
+          expiryNote: '原文未说明（第四条额度自 2027-02-01 起局部调整）',
+          status: 'current',
+          statusLabel: '现行有效',
+          summary: '连续足额缴存满 3 个月且夫妻在缴存城市无自有住房可申请租房提取；海口已备案最高 1,800 元/月，未备案承诺制最高 1,200 元/月。',
+          materials: [
+            '线上渠道：登录“海易办”APP 公积金专区或海南省政务服务网办理。',
+            '身份与核验：在线授权联网核验婚姻及无房信息，免交纸质无房证明。',
+            '分档依据：已办租赁备案自动关联电子备案号；未办备案可线上签署信用承诺书零材料办理。',
+            '收款账户：绑定申请人本人任一银行Ⅰ类借记卡，可签约“按月约定提取”。'
+          ],
+          clauses: [
+            {
+              id: 'C-2025-3',
+              page: 1,
+              heading: '第三条  申请条件',
+              text: '职工连续足额缴存住房公积金满 3 个月，本人及配偶在缴存城市行政区域内无自有住房且租赁住房的，可申请提取夫妻双方住房公积金支付房租。',
+              highlightPhrase: '连续足额缴存住房公积金满 3 个月，本人及配偶在缴存城市行政区域内无自有住房'
+            },
+            {
+              id: 'C-2025-4',
+              page: 1,
+              heading: '第四条  海口市提取额度',
+              text: '海口市无房职工租住商品住房的：（一）已办理房屋租赁登记备案的，每户每月最高提取额度不超过 1,800 元，且不超过实际月租金；（二）未办理租赁备案、采用信用承诺制的，每户每月最高提取额度不超过 1,200 元。本通知未单独设立租赁住房物业服务费提取额度。',
+              highlightPhrase: '已办理房屋租赁登记备案的，每户每月最高提取额度不超过 1,800 元'
+            },
+            {
+              id: 'C-2025-6',
+              page: 2,
+              heading: '第六条  办理方式与划转账户',
+              text: '申请人可通过“海易办”APP 线上申办并签订按月约定提取协议，资金划转至申请人本人名下Ⅰ类银行账户（不限定特定开户商业银行）。',
+              highlightPhrase: '“海易办”APP 线上申办'
+            }
+          ]
+        },
+
+        'P-2023-PROP': {
+          id: 'P-2023-PROP',
+          tabLabel: '物业费',
+          title: '住房公积金提取业务规程',
+          shortTitle: '提取业务规程（物业费节选）',
+          docCode: '琼公积金发〔2023〕18号',
+          issuer: '海南省住房公积金管理局',
+          publishDate: '2023-09-10',
+          effectiveDate: '2023-10-01',
+          expiryNote: '原文未说明',
+          status: 'current',
+          statusLabel: '现行有效',
+          summary: '仅规定缴存职工支付本人或配偶名下自有产权自住住房物业服务费的提取条件（需核验不动产权属），未覆盖承租人支付租赁房屋物业费。',
+          clauses: [
+            {
+              id: 'C-2023-12',
+              page: 1,
+              heading: '第十二条  物业服务费',
+              text: '职工支付本人或配偶名下自有住房的物业服务费，可按规定申请提取住房公积金。受理时系统联网核验不动产权属登记信息，并核对物业服务合同及近 12 个月正式物业费发票。',
+              highlightPhrase: '本人或配偶名下自有住房'
+            },
+            {
+              id: 'C-2023-13',
+              page: 1,
+              heading: '第十三条  套数与适用范围说明',
+              text: '职工家庭拥有多套自有产权住房的，同一自然年度仅可锁定一套自住住房申请物业服务费提取。现行公开规程未规定承租人凭租赁合同约定提取物业服务费的情形。',
+              highlightPhrase: '未规定承租人凭租赁合同约定提取物业服务费'
+            }
+          ]
+        },
+
+        'P-2027-NEW': {
+          id: 'P-2027-NEW',
+          tabLabel: '2027新规',
+          title: '关于调整2027年度租赁商品住房提取最高额度的通知',
+          shortTitle: '2027年度租赁额度调整通知',
+          docCode: '琼公积金规〔2026〕12号',
+          issuer: '海南省住房公积金管理局',
+          publishDate: '2026-12-20',
+          effectiveDate: '2027-02-01',
+          expiryNote: '原文未说明',
+          status: 'upcoming',
+          statusLabel: '尚未生效（2027-02-01 施行）',
+          summary: '自 2027 年 2 月 1 日起，海口市已办理租赁备案的普通无房家庭月上限由 1,800 元上调至 2,000 元（多子女家庭 2,500 元）；未备案承诺制维持 1,200 元不变。',
+          clauses: [
+            {
+              id: 'C-2027-1',
+              page: 1,
+              heading: '第一条  额度调整标准',
+              text: '自 2027 年 2 月 1 日起，海口市无房职工家庭租住商品住房且已办理房屋租赁登记备案的，普通家庭每户每月最高提取额度由 1,800 元调整为 2,000 元；多子女家庭最高 2,500 元。未办理租赁备案承诺制额度维持 1,200 元/月不变。',
+              highlightPhrase: '自 2027 年 2 月 1 日起，海口市无房职工家庭租住商品住房且已办理房屋租赁登记备案的，普通家庭每户每月最高提取额度由 1,800 元调整为 2,000 元'
+            },
+            {
+              id: 'C-2027-2',
+              page: 1,
+              heading: '第二条  过渡衔接与未修改条款',
+              text: '2027 年 2 月 1 日前受理的申请仍按现行《琼公积金规〔2025〕3号》标准执行；已签约按月约提且备案有效的职工，2027 年 2 月起系统自动按新上限衔接调整。《琼公积金规〔2025〕3号》第三条申请条件继续有效。',
+              highlightPhrase: '2027 年 2 月 1 日前受理的申请仍按现行《琼公积金规〔2025〕3号》标准执行'
+            }
+          ]
+        },
+
+        'P-2016-OLD': {
+          id: 'P-2016-OLD',
+          tabLabel: '2016旧文',
+          title: '关于阶段性放宽部分住房消费提取事项的通知',
+          shortTitle: '2016年阶段性放宽通知',
+          docCode: '琼公积金发〔2016〕9号',
+          issuer: '海南省住房公积金管理局',
+          publishDate: '2016-03-15',
+          effectiveDate: '2016-04-01',
+          expiryNote: '已于 2021-07-01 正式废止',
+          status: 'repealed',
+          statusLabel: '已废止',
+          summary: '2016 年历史阶段性政策，已于 2021 年 7 月 1 日废止，不可作为当前资格判断依据。',
+          clauses: [
+            {
+              id: 'C-2016-2',
+              page: 1,
+              heading: '第二条  阶段性提取凭证（已废止）',
+              text: '阶段性简化困难职工家庭住房物业管理费提取凭证要求……【本文件已于 2021 年 7 月 1 日废止。现行自有住房物业费提取请查阅《琼公积金发〔2023〕18号》，承租人承担物业费暂无现行替代条款。】',
+              highlightPhrase: '本文件已于 2021 年 7 月 1 日废止'
+            }
+          ]
+        }
+      };
+
+      const VERSION_DIFF = [
+        { dim: '生效时间', oldVal: '2025-05-01 起（今日适用）', newVal: '2027-02-01 起（尚未生效）' },
+        { dim: '海口已备案月上限', oldVal: '1,800 元 / 户·月', newVal: '普通家庭 2,000 元（多子女 2,500 元）' },
+        { dim: '海口未备案承诺制', oldVal: '1,200 元 / 户·月', newVal: '维持 1,200 元 / 户·月（不变）' },
+        { dim: '申请条件与衔接', oldVal: '连缴满 3 个月 + 夫妻缴存地无房', newVal: '条件不变；已签按月约提明年 2 月自动上调' }
+      ];
+
+      const HISTORY_PRESETS = [
+        {
+          id: 'H1',
+          title: '租房提取公积金',
+          prompt: '我在海口租房，房租和物业费都能用公积金付吗？',
+          mode: 'personal'
+        },
+        {
+          id: 'H2',
+          title: '2027额度新规核实',
+          prompt: '听说海口租房额度涨到2000元了，我已办租赁备案、缴满1年且夫妻在海口无房，今天去办能按2000元提吗？',
+          mode: 'personal'
+        },
+        {
+          id: 'H3',
+          title: '代亲友查2016旧文',
+          prompt: '帮表弟问：网上搜到2016年有个放宽物业费提取的旧文件，他在海口租房刚交2个月、没办备案，现在能按那个提物业费和房租吗？',
+          mode: 'proxy'
+        },
+        {
+          id: 'H4',
+          title: '公积金转移',
+          prompt: '我从外省换工作到海口，原来的住房公积金怎么办理异地转移接续？',
+          mode: 'personal'
+        }
+      ];
+
+      const SUBSCRIPTION_NOTIFICATIONS = [
+        {
+          id: 'N1',
+          date: '2026-12-20',
+          status: 'upcoming',
+          statusLabel: '尚未生效 · 2027-02-01 施行',
+          title: '《关于调整2027年度租赁商品住房提取最高额度的通知》已发布',
+          summary: '海口市已办理房屋租赁登记备案的普通无房家庭，2027 年 2 月 1 日起月最高提取额度由 1,800 元上调至 2,000 元；未备案承诺制维持 1,200 元不变。',
+          docId: 'P-2027-NEW',
+          clauseId: 'C-2027-1'
+        }
+      ];
+
+      function parseQuery(rawText, selectedRegion) {
+        const text = (rawText || '').trim();
+        const isProxy = /(帮.{0,6}问|替.{0,6}问|代.{0,6}问|表弟|朋友|亲戚|同事)/.test(text);
+        const asksTransfer = /(转移|异地转入|接续)/.test(text);
+        const asksPropertyFee = /(物业费|物业服务费|物业管理费)/.test(text);
+        const asksOld2016 = /(2016|旧文件|老文件|废止|阶段性放宽)/.test(text);
+        const asksUpcoming2027 = /(2000|两千|涨到|上调|新规|2027|明年2月)/.test(text);
+        const asksRent = !asksTransfer && (
+          asksPropertyFee
+            ? (/(房租|租金|和房租|及房租|租房.*房租)/.test(text) || asksUpcoming2027)
+            : (/(房租|租金|租房|租赁|备案|1800|1200|2000)/.test(text))
+        );
+
+        let city = selectedRegion || '海口市';
+        if (/海口/.test(text)) city = '海口市';
+        else if (/三亚/.test(text)) city = '三亚市';
+
+        const rentMatch = text.match(/(?:月租|租金|房租)[^\d]{0,4}(\d{3,5})\s*元?/);
+        const rentAmount = rentMatch ? Number(rentMatch[1]) : null;
+
+        let contribMonths = null;
+        if (/(刚交[12一二两]个月|刚缴[12一二两]个月|未满3个月|不满3个月)/.test(text)) {
+          contribMonths = 'lt3';
+        } else if (/(缴满[1-9一二三四五六七八九十]+年|满[3-9三四五六七八九十]+个月|连续缴存满|已缴满)/.test(text)) {
+          contribMonths = 'gte3';
+        }
+
+        let familyNoHouse = null;
+        if (/(海口有房|名下有房|自有房|有套房)/.test(text)) {
+          familyNoHouse = 'no';
+        } else if (/(无房|没房|没有房|无自有住房)/.test(text)) {
+          familyNoHouse = 'yes';
+        }
+
+        let leaseRegistered = null;
+        if (/(没办租赁备案|未办租赁备案|没办备案|未办备案|没备案|未备案)/.test(text)) {
+          leaseRegistered = 'unregistered';
+        } else if (/(已办租赁备案|已办备案|已备案|办了备案)/.test(text)) {
+          leaseRegistered = 'registered';
+        }
+
+        return {
+          rawText: text,
+          city,
+          rentAmount,
+          isProxy,
+          asksTransfer,
+          asksRent,
+          asksPropertyFee,
+          asksOld2016,
+          asksUpcoming2027,
+          stated: { contribMonths, familyNoHouse, leaseRegistered }
+        };
+      }
+
+      /**
+       * Build structured evaluation + numbered citations + step-by-step follow-up questions
+       */
+      function evaluate(parsed, userBucket) {
+        const eff = {
+          contribMonths: userBucket.contribMonths ?? parsed.stated.contribMonths ?? null,
+          familyNoHouse: userBucket.familyNoHouse ?? parsed.stated.familyNoHouse ?? null,
+          leaseRegistered: userBucket.leaseRegistered ?? parsed.stated.leaseRegistered ?? null
+        };
+
+        // Case 0: Out-of-current-demo-scope (e.g., 公积金转移 — Insufficient evidence in current demo library)
+        if (parsed.asksTransfer || (!parsed.asksRent && !parsed.asksPropertyFee)) {
+          return {
+            headline: '当前政策库未收录该事项细则，暂无法直接确认',
+            points: [
+              {
+                icon: 'doc',
+                label: '查询范围',
+                text: '当前海南公积金专题库已审核收录“租赁住房提取”与“自有住房物业费提取”政策，暂未录入“异地转移接续”等其他业务操作细则。',
+                citeIndices: []
+              },
+              {
+                icon: 'info',
+                label: '核实建议',
+                text: '未收录细则不代表无法办理，建议通过“全国住房公积金公共服务”小程序或致电 0898-12329 核实最新办理条件与材料。',
+                citeIndices: []
+              }
+            ],
+            citations: [],
+            stepperQuestions: [],
+            nextSteps: [
+              '打开微信“全国住房公积金公共服务”小程序或“海易办”APP 查询异地转移接续入口。',
+              '致电海南省住房公积金服务热线 0898-12329 人工确认最新受理条件。'
+            ],
+            hasRent: false,
+            hasPropGap: true,
+            inquiryScript: `您好，我想咨询“${parsed.rawText}”在海口市的最新办理条件与线上办理渠道，请问目前需要准备哪些材料？`
+          };
+        }
+
+        const citations = [];
+        function addCite(docId, clauseId) {
+          const existing = citations.findIndex(c => c.docId === docId && c.clauseId === clauseId);
+          if (existing !== -1) return existing + 1;
+          const doc = POLICIES[docId];
+          citations.push({
+            num: citations.length + 1,
+            docId,
+            clauseId,
+            tabLabel: doc.tabLabel,
+            docTitle: doc.shortTitle
+          });
+          return citations.length;
+        }
+
+        // Build step-by-step follow-up queue ONLY for unstated decisive rent conditions
+        const stepperQuestions = [];
+        if (parsed.asksRent) {
+          const disqualified = eff.familyNoHouse === 'no' || eff.contribMonths === 'lt3';
+          if (!parsed.stated.contribMonths) {
+            stepperQuestions.push({
+              key: 'contribMonths',
+              question: '公积金连续缴满 3 个月了吗？',
+              options: [
+                { val: 'gte3', label: '已满' },
+                { val: 'lt3', label: '未满' },
+                { val: 'unsure', label: '不清楚' }
+              ]
+            });
+          }
+          if (!parsed.stated.familyNoHouse && eff.contribMonths !== 'lt3') {
+            stepperQuestions.push({
+              key: 'familyNoHouse',
+              question: `本人及配偶在${parsed.city}均无自有住房吗？`,
+              options: [
+                { val: 'yes', label: '均无房' },
+                { val: 'no', label: '名下有房' },
+                { val: 'unsure', label: '不清楚' }
+              ]
+            });
+          }
+          if (!parsed.stated.leaseRegistered && !disqualified) {
+            stepperQuestions.push({
+              key: 'leaseRegistered',
+              question: '租房合同办理房屋租赁登记备案了吗？',
+              options: [
+                { val: 'registered', label: '已备案' },
+                { val: 'unregistered', label: '未备案' },
+                { val: 'unsure', label: '不清楚' }
+              ]
+            });
+          }
+        }
+
+        const cap1800 = parsed.rentAmount ? Math.min(parsed.rentAmount, 1800) : 1800;
+        const cap2000 = parsed.rentAmount ? Math.min(parsed.rentAmount, 2000) : 2000;
+        const cap1200 = parsed.rentAmount ? Math.min(parsed.rentAmount, 1200) : 1200;
+
+        const points = [];
+        const nextSteps = [];
+        let rentHeadlinePart = '';
+        let propHeadlinePart = '';
+
+        // 1. Rent evaluation
+        if (parsed.asksRent) {
+          const hasUnanswered = stepperQuestions.some(q => !userBucket[q.key]);
+          const hasUnsure = Object.values(eff).includes('unsure');
+
+          if (eff.familyNoHouse === 'no') {
+            const cRent3 = addCite('P-2025-RENT', 'C-2025-3');
+            rentHeadlinePart = '房租不符合租赁提取条件';
+            points.push({
+              icon: 'home',
+              label: '房租',
+              text: `本人或配偶在${parsed.city}已有自有住房，不符合“缴存城市无自有住房”前提。若支付的是该套自有住房物业费，可单独核对自有房物业费提取。`,
+              citeIndices: [cRent3]
+            });
+            nextSteps.push(`在“海易办”APP 核实家庭在${parsed.city}的不动产登记信息；如有自有自住房物业费支出，另行准备物业发票核对。`);
+          } else if (eff.contribMonths === 'lt3') {
+            const cRent3 = addCite('P-2025-RENT', 'C-2025-3');
+            const cRent4 = addCite('P-2025-RENT', 'C-2025-4');
+            rentHeadlinePart = '房租暂未满 3 个月缴存期';
+            points.push({
+              icon: 'home',
+              label: '房租',
+              text: `今日暂未达“连续足额缴存满 3 个月”门槛，请勿放弃——第 3 个月汇缴入账且家庭在${parsed.city}无房后，即可线上申办（未备案承诺制最高 ${cap1200.toLocaleString()} 元/月，已备案 ${cap1800.toLocaleString()} 元/月）。`,
+              citeIndices: [cRent3, cRent4]
+            });
+            nextSteps.push('保持单位按月正常汇缴，第 3 个月入账后登录“海易办”APP 线上申办租房提取。');
+          } else if (hasUnanswered || hasUnsure) {
+            const cRent3 = addCite('P-2025-RENT', 'C-2025-3');
+            const missingNames = [];
+            if (!eff.contribMonths || eff.contribMonths === 'unsure') missingNames.push('缴存时间');
+            if (!eff.familyNoHouse || eff.familyNoHouse === 'unsure') missingNames.push('家庭无房情况');
+            if (!eff.leaseRegistered || eff.leaseRegistered === 'unsure') missingNames.push('租赁备案');
+            rentHeadlinePart = '房租还需核对';
+            points.push({
+              icon: 'home',
+              label: '房租',
+              text: `还需核对${missingNames.join('和')}。符合条件时，${parsed.city === '三亚市' ? '海口标准参考为' : '海口'}已备案最高 ${cap1800.toLocaleString()} 元/月、未备案承诺制最高 ${cap1200.toLocaleString()} 元/月（2027-02-01 起已备案升至 2,000 元）。`,
+              citeIndices: [cRent3]
+            });
+            if (hasUnsure && !hasUnanswered) {
+              nextSteps.push('可先登录“海易办”APP 公积金专区查询个人连续缴存月数与电子租赁备案状态，再选择对应档位申请。');
+            }
+          } else if (eff.leaseRegistered === 'registered') {
+            const cRent4 = addCite('P-2025-RENT', 'C-2025-4');
+            const cNew1 = addCite('P-2027-NEW', 'C-2027-1');
+            rentHeadlinePart = parsed.asksUpcoming2027
+              ? `今日仍按 ${cap1800.toLocaleString()} 元/月核定，2027年2月起升至 2,000 元`
+              : `房租今日最高可提 ${cap1800.toLocaleString()} 元/月`;
+            points.push({
+              icon: 'home',
+              label: '房租',
+              text: `已满足连续缴满 3 个月、${parsed.city}家庭无房与已办租赁备案条件，今日（${DEMO_TODAY}）按现行规定最高可提 ${cap1800.toLocaleString()} 元/户·月。`,
+              citeIndices: [cRent4]
+            });
+            points.push({
+              icon: 'clock',
+              label: '新规衔接',
+              text: `2,000 元/月新标准将于 2027 年 2 月 1 日起施行，今日不可提前适用；现签约“按月约定提取”后明年 2 月起系统自动按 ${cap2000.toLocaleString()} 元上限衔接。`,
+              citeIndices: [cNew1]
+            });
+            nextSteps.push('打开“海易办”APP 公积金专区 → 租赁住房提取（已备案），授权联网核验并签约按月约定提取。');
+          } else {
+            const cRent4 = addCite('P-2025-RENT', 'C-2025-4');
+            rentHeadlinePart = `房租可按承诺制提 ${cap1200.toLocaleString()} 元/月`;
+            points.push({
+              icon: 'home',
+              label: '房租',
+              text: `已满足基本资格，未办租赁备案可走零材料信用承诺制，最高可提 ${cap1200.toLocaleString()} 元/户·月（2027年新规下未备案档维持不变，补办备案可升至 ${cap1800.toLocaleString()}～2,000 元/月）。`,
+              citeIndices: [cRent4]
+            });
+            nextSteps.push('登录“海易办”APP 签署信用承诺书零材料申办（1,200 元/月）；如后续取得租赁备案可在线变更提额。');
+          }
+        }
+
+        // 2. Property fee evaluation (Insufficient Evidence Protection)
+        if (parsed.asksPropertyFee) {
+          const cProp12 = addCite('P-2023-PROP', 'C-2023-12');
+          const citeList = [cProp12];
+          let oldNote = '';
+          if (parsed.asksOld2016) {
+            const cOld = addCite('P-2016-OLD', 'C-2016-2');
+            citeList.push(cOld);
+            oldNote = '2016 年旧通知已于 2021 年废止，不可作为当前依据；';
+          }
+          propHeadlinePart = '物业费暂无法确认';
+          points.push({
+            icon: 'doc',
+            label: '物业费',
+            text: `${oldNote}现有条款只提到本人或配偶名下自有住房，未查到租客提取依据，租客能否提取需向官方核实（未查到依据不代表违规，但不可套用租房额度）。`,
+            citeIndices: citeList
+          });
+          nextSteps.push('租客物业费部分建议暂勿专门开票，先拨打 0898-12329 向海南公积金中心人工核实承租人口径。');
+        }
+
+        const headline = parsed.asksRent && parsed.asksPropertyFee
+          ? `${rentHeadlinePart}，${propHeadlinePart}`
+          : (rentHeadlinePart || '物业费暂无法确认，现行条款仅覆盖自有住房');
+
+        const quickFollowUps = [];
+        if (parsed.asksRent && !parsed.asksUpcoming2027) quickFollowUps.push('听说涨到2000元了，什么时候生效？');
+        if (parsed.asksRent) quickFollowUps.push('未办备案以后补办能调高额度吗？');
+        if (parsed.asksPropertyFee && !parsed.asksOld2016) quickFollowUps.push('2016年简化物业费的旧文件还能用吗？');
+        if (parsed.asksRent) quickFollowUps.push('配偶在三亚有房影响海口提取吗？');
+
+        return {
+          headline,
+          points,
+          citations,
+          stepperQuestions,
+          effectiveConds: eff,
+          nextSteps,
+          quickFollowUps: quickFollowUps.slice(0, 2),
+          hasRent: parsed.asksRent,
+          hasPropGap: parsed.asksPropertyFee,
+          inquiryScript: `您好，我在${parsed.city}无自有住房并租住商品房，租赁合同约定物业服务费由承租人自行承担。请问现行政策下承租人承担的物业费是否有单独提取规定，还是仅能按租赁住房提取事项办理？`,
+          managerData: {
+            audience: '海口新入职满 3 个月青年职工、园区租房员工、月租超 1,800 元的已备案无房家庭及多子女租房家庭。',
+            misconceptions: [
+              '误以为 2,000 元新额度今日即可申请（实际 2027-02-01 起施行）。',
+              '将租客承担物业费等同于自有房物业费提取，导致白跑开票。',
+              '以为未办备案就不能提（实际可走 1,200 元零材料承诺制）。'
+            ],
+            guidance: '按“满3月、夫妻无房、是否备案”三步帮客户自检；引导“海易办”签约按月约提（明年2月自动提额）；物业费疑问出示第十二条原文并给 0898-12329 核实口径。',
+            serviceAdvice: '进企宣讲时，可协助有按月约提需求的员工核对拟绑定的本人Ⅰ类借记卡状态，避免二类户限额或不动户导致入账退回。',
+            redlines: '严禁将开立/更换本行银行卡或购买理财产品说成公积金提取前置条件；严禁承诺审批必过或承诺今日按 2,000 元到账。',
+            copyScript: '【海南公积金租房及物业费提取提示】1. 连续缴存满3个月且夫妻在海口无自有住房，可通过“海易办”APP线上办理租房提取：现行已办备案最高1,800元/月（2027年2月1日起自动衔接上调至2,000元/月），未办备案承诺制最高1,200元/月。2. 现行物业费提取仅限本人或配偶名下自有住房，承租人物业费暂无公开政策依据，建议致电0898-12329核实。3. 支持绑定本人任一银行Ⅰ类卡收款，最终资格以公积金中心审核为准。'
+          }
+        };
+      }
+
+      function answerFollowUp(qText) {
+        const q = qText.trim();
+        if (/(2000|两千|新规|什么时候生效|明年2月)/.test(q)) {
+          return {
+            text: '《2027年度租赁额度调整通知》将于 2027 年 2 月 1 日起施行，今日（2026-12-27）仍按现行已备案 1,800 元/月执行；已签约按月约提且备案有效的职工，明年 2 月起系统自动按 2,000 元上限衔接，无需重办。',
+            cites: [{ docId: 'P-2027-NEW', clauseId: 'C-2027-1' }]
+          };
+        }
+        if (/(补办|调高|未办备案|1200)/.test(q)) {
+          return {
+            text: '未办租赁备案可先走“海易办”零材料信用承诺制（最高 1,200 元/月）；后续与房东补办住建部门租赁备案后，可在线变更提取标准，核验通过即可提升至已备案档（现行 1,800 元/月，2027年2月起 2,000 元/月）。',
+            cites: [{ docId: 'P-2025-RENT', clauseId: 'C-2025-4' }, { docId: 'P-2025-RENT', clauseId: 'C-2025-6' }]
+          };
+        }
+        if (/(2016|旧文件|旧通知|废止)/.test(q)) {
+          return {
+            text: '《琼公积金发〔2016〕9号》已于 2021 年 7 月 1 日正式废止，不能用于当前办理。现行自有住房物业费看《提取业务操作规程》第十二条，承租人物业费目前无现行公开替代文件。',
+            cites: [{ docId: 'P-2016-OLD', clauseId: 'C-2016-2' }, { docId: 'P-2023-PROP', clauseId: 'C-2023-12' }]
+          };
+        }
+        if (/(三亚|配偶|外地|外市)/.test(q)) {
+          return {
+            text: '现行条款表述为“本人及配偶在缴存城市行政区域内无自有住房”。若缴存地在海口，核验口径为夫妻双方在海口市无房；涉及跨市县房产特殊联网情形，建议以“海易办”核验结果或 0898-12329 人工确认为准。',
+            cites: [{ docId: 'P-2025-RENT', clauseId: 'C-2025-3' }]
+          };
+        }
+        return {
+          text: `针对“${q}”，当前已审核公开政策明确范围限于海口租赁房租提取（1,800 / 1,200 元分档）及自有产权房物业费提取；超出原文记载的个案细节系统不作推测，建议拨打 0898-12329 人工核实。`,
+          cites: [{ docId: 'P-2025-RENT', clauseId: 'C-2025-3' }]
+        };
+      }
+
+      return {
+        DEMO_TODAY,
+        POLICIES,
+        VERSION_DIFF,
+        HISTORY_PRESETS,
+        SUBSCRIPTION_NOTIFICATIONS,
+        parseQuery,
+        evaluate,
+        answerFollowUp
+      };
+    })();
+  </script>
+
+  <!-- ========================================================================
+       UI CONTROLLER & HIGH-FIDELITY INTERACTION STATE MACHINE
+       ======================================================================== -->
+  <script>
+    (() => {
+      const {
+        POLICIES,
+        VERSION_DIFF,
+        HISTORY_PRESETS,
+        SUBSCRIPTION_NOTIFICATIONS,
+        parseQuery,
+        evaluate,
+        answerFollowUp
+      } = PolicyEngineHiFi;
+
+      const state = {
+        activeNav: 'consult',          // 'consult' | 'library' | 'subscriptions'
+        mode: 'personal',              // 'personal' | 'proxy' | 'manager'
+        region: '海口市',
+        memoryEnabled: true,
+        subscribedTopic: true,
+        subscribedRentDoc: true,
+        unreadNotif: true,
+
+        // Popovers
+        modeMenuOpen: false,
+        regionMenuOpen: false,
+        mockPopoverOpen: false,
+        testConsoleOpen: false,
+        instantQuery: false,           // Toggleable in test console; false shows realistic querying state
+
+        // Consultation state machine: 'idle' | 'loading' | 'result'
+        sessionState: 'result',
+        activeHistoryId: 'H1',
+        currentPrompt: HISTORY_PRESETS[0].prompt,
+        parsed: parseQuery(HISTORY_PRESETS[0].prompt, '海口市'),
+        loadingStep: 0,
+
+        // Strictly isolated condition buckets (personal vs proxy)
+        buckets: {
+          personal: { contribMonths: null, familyNoHouse: null, leaseRegistered: null },
+          proxy: { contribMonths: null, familyNoHouse: null, leaseRegistered: null }
+        },
+        stepperIdx: 0,
+        editingStepper: false,
+        activeDisclosure: null,        // null | 'materials' | 'diff' | 'script'
+        extraTurns: [],
+
+        // Policy Library filter
+        libKeyword: '',
+        libFilter: 'all',
+
+        // Right Policy Reader (Auto-opens on query result with citations; closed on idle!)
+        reader: {
+          open: true,
+          tabs: [],                    // [{ num, docId, clauseId, tabLabel }]
+          activeDocId: 'P-2023-PROP',
+          activeClauseId: 'C-2023-12',
+          activeCiteNum: 2
+        }
+      };
+
+      const BRAND_LOGO_SVG = (size = 24, cls = '') => `
+        <svg width="${size}" height="${size}" viewBox="0 0 28 28" fill="none" class="${cls}" style="flex-shrink:0;">
+          <path d="M5 9.5L13.5 3.5V15.5L5 21.5V9.5Z" fill="#6EA4FF"/>
+          <path d="M12.5 11.5L22 4.8V17.8L12.5 24.5V11.5Z" fill="#3B74F5"/>
+        </svg>
+      `;
+
+      const ICONS = {
+        chat: `<svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="3"/><path d="M8 21l3-3h1"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>`,
+        layers: `<svg class="svg-icon" viewBox="0 0 24 24"><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg>`,
+        bell: `<svg class="svg-icon" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`,
+        user: `<svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>`,
+        chevDown: `<svg class="svg-icon" style="width:14px;height:14px;" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>`,
+        share: `<svg class="svg-icon" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.3 10.7 7.4-4.4M8.3 13.3l7.4 4.4"/></svg>`,
+        book: `<svg class="svg-icon" viewBox="0 0 24 24"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H12v18H4.5A2.5 2.5 0 0 1 2 18.5v-13Z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H12v18h7.5a2.5 2.5 0 0 0 2.5-2.5v-13Z"/></svg>`,
+        close: `<svg class="svg-icon" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>`,
+        home: `<svg class="svg-icon" viewBox="0 0 24 24"><path d="m3 10.5 9-7 9 7"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/></svg>`,
+        doc: `<svg class="svg-icon" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>`,
+        clock: `<svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+        info: `<svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>`,
+        arrowUp: `<svg class="svg-icon" style="width:18px;height:18px;stroke-width:2.2;" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>`,
+        arrowDiag: `<svg class="svg-icon" style="width:14px;height:14px;" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg>`,
+        search: `<svg class="svg-icon" style="width:15px;height:15px;color:#94a3b8;" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`,
+        bookmark: `<svg width="13" height="16" viewBox="0 0 13 16" fill="#E2A73B"><path d="M1 1.5A1.5 1.5 0 0 1 2.5 0h8A1.5 1.5 0 0 1 12 1.5V15.2c0 .6-.7.9-1.1.5L6.5 12l-4.4 3.7c-.4.4-1.1.1-1.1-.5V1.5Z"/></svg>`
+      };
+
+      function esc(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function highlightInlinePhrase(fullText, phrase) {
+        if (!phrase || !fullText.includes(phrase)) return esc(fullText);
+        const parts = fullText.split(phrase);
+        return esc(parts[0]) + `<mark class="hl-mark">${esc(phrase)}</mark>` + esc(parts.slice(1).join(phrase));
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      function copyText(text, msg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+        } else {
+          fallbackCopy(text, msg);
+        }
+      }
+
+      function fallbackCopy(text, msg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        showToast(msg);
+      }
+
+      function activeBucketKey() {
+        return state.mode === 'proxy' ? 'proxy' : 'personal';
+      }
+
+      function syncReaderWithEval(ev, preferLastCite = false) {
+        const tabs = [...ev.citations];
+        // Include extra follow-up citations if any
+        state.extraTurns.forEach(t => {
+          t.cites.forEach(c => {
+            if (!tabs.some(x => x.docId === c.docId && x.clauseId === c.clauseId)) {
+              const doc = POLICIES[c.docId];
+              tabs.push({
+                num: tabs.length + 1,
+                docId: c.docId,
+                clauseId: c.clauseId,
+                tabLabel: doc.tabLabel,
+                docTitle: doc.shortTitle
+              });
+            }
+          });
+        });
+
+        state.reader.tabs = tabs;
+
+        if (tabs.length === 0) {
+          state.reader.open = false;
+          return;
+        }
+
+        // Per confirmed decision #6: when query finishes with locatable basis, open reader & highlight!
+        state.reader.open = true;
+        const target = preferLastCite ? tabs[tabs.length - 1] : tabs[0];
+        state.reader.activeDocId = target.docId;
+        state.reader.activeClauseId = target.clauseId;
+        state.reader.activeCiteNum = target.num;
+      }
+
+      let loadTimer = null;
+      function runConsultation(promptText, opts = {}) {
+        clearTimeout(loadTimer);
+        const parsed = parseQuery(promptText, state.region);
+
+        state.activeNav = 'consult';
+        state.activeHistoryId = opts.historyId || null;
+        state.currentPrompt = promptText;
+        state.parsed = parsed;
+        if (parsed.city) state.region = parsed.city;
+
+        if (opts.forceMode) {
+          state.mode = opts.forceMode;
+        } else if (parsed.isProxy) {
+          state.mode = 'proxy';
+        } else if (state.mode === 'proxy' && !opts.keepMode) {
+          state.mode = 'personal';
+        }
+
+        // Clean reset for new consultation
+        state.buckets[activeBucketKey()] = { contribMonths: null, familyNoHouse: null, leaseRegistered: null };
+        state.stepperIdx = 0;
+        state.editingStepper = false;
+        state.activeDisclosure = null;
+        state.extraTurns = [];
+
+        if (opts.instant || state.instantQuery) {
+          state.sessionState = 'result';
+          const ev = evaluate(state.parsed, state.buckets[activeBucketKey()]);
+          syncReaderWithEval(ev, Boolean(opts.preferLastCite));
+          renderAll();
+          return;
+        }
+
+        // Realistic Querying / Retrieving State!
+        state.sessionState = 'loading';
+        state.loadingStep = 0;
+        state.reader.open = false;
+        renderAll();
+
+        loadTimer = setTimeout(() => {
+          state.loadingStep = 1;
+          renderCenter();
+          loadTimer = setTimeout(() => {
+            state.sessionState = 'result';
+            const ev = evaluate(state.parsed, state.buckets[activeBucketKey()]);
+            syncReaderWithEval(ev, Boolean(opts.preferLastCite));
+            renderAll();
+          }, 340);
+        }, 320);
+      }
+
+      function focusCitation(docId, clauseId, citeNum) {
+        const doc = POLICIES[docId];
+        if (!doc) return;
+        state.reader.open = true;
+        state.reader.activeDocId = docId;
+        state.reader.activeClauseId = clauseId || doc.clauses[0].id;
+        state.reader.activeCiteNum = citeNum || null;
+
+        // Ensure doc exists in tabs if opened directly from library/subscriptions
+        if (!state.reader.tabs.some(t => t.docId === docId)) {
+          state.reader.tabs = [{
+            num: 1,
+            docId: doc.id,
+            clauseId: state.reader.activeClauseId,
+            tabLabel: doc.tabLabel,
+            docTitle: doc.shortTitle
+          }];
+          state.reader.activeCiteNum = 1;
+        }
+        renderAll();
+
+        requestAnimationFrame(() => {
+          const el = document.querySelector(`[data-paper-clause="${state.reader.activeClauseId}"]`);
+          const box = document.getElementById('reader-body-scroll');
+          if (el && box) {
+            const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 24;
+            box.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+          }
+        });
+      }
+
+      function renderSidebar() {
+        const el = document.getElementById('sidebar');
+        const modeLabel = state.mode === 'personal' ? '个人模式'
+          : state.mode === 'proxy' ? '代他人咨询'
+          : '客户经理模式';
+
+        el.innerHTML = `
+          <div class="brand-row">
+            ${BRAND_LOGO_SVG(24)}
+            <span class="brand-name">政策通</span>
+          </div>
+
+          <button type="button" class="btn-new-chat" id="btn-new-chat">
+            <span style="font-size:18px;font-weight:400;line-height:1;">+</span>
+            <span>新咨询</span>
+          </button>
+
+          <nav class="nav-list" aria-label="主导航">
+            <button type="button" class="nav-item ${state.activeNav === 'consult' ? 'active' : ''}" data-nav="consult">
+              <span class="nav-item-left">${ICONS.chat}<span>政策咨询</span></span>
+            </button>
+            <button type="button" class="nav-item ${state.activeNav === 'library' ? 'active' : ''}" data-nav="library">
+              <span class="nav-item-left">${ICONS.layers}<span>政策库</span></span>
+            </button>
+            <button type="button" class="nav-item ${state.activeNav === 'subscriptions' ? 'active' : ''}" data-nav="subscriptions">
+              <span class="nav-item-left">${ICONS.bell}<span>我的订阅</span></span>
+              ${state.unreadNotif && state.subscribedTopic ? `<span class="nav-dot" title="有新发布的政策通知"></span>` : ''}
+            </button>
+          </nav>
+
+          <div class="history-section">
+            <div class="history-label">最近咨询</div>
+            ${HISTORY_PRESETS.map(h => `
+              <button type="button" class="history-item ${state.activeNav === 'consult' && state.sessionState !== 'idle' && state.activeHistoryId === h.id ? 'active' : ''}" data-history="${esc(h.id)}" title="${esc(h.prompt)}">
+                ${esc(h.title)}
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="sidebar-footer">
+            <div class="mode-menu ${state.modeMenuOpen ? 'open' : ''}" id="mode-menu">
+              <button type="button" class="mode-option ${state.mode === 'personal' ? 'selected' : ''}" data-set-mode="personal">
+                <span class="mode-option-title"><span>个人模式</span>${state.mode === 'personal' ? '<span style="color:#2563eb;font-size:12px;">当前</span>' : ''}</span>
+                <span class="mode-option-desc">简洁核对个人条件、依据与办理指引</span>
+              </button>
+              <button type="button" class="mode-option ${state.mode === 'proxy' ? 'selected' : ''}" data-set-mode="proxy">
+                <span class="mode-option-title"><span>代他人咨询</span>${state.mode === 'proxy' ? '<span style="color:#2563eb;font-size:12px;">当前</span>' : ''}</span>
+                <span class="mode-option-desc">临时独立会话，不写入您的个人条件</span>
+              </button>
+              <button type="button" class="mode-option ${state.mode === 'manager' ? 'selected' : ''}" data-set-mode="manager">
+                <span class="mode-option-title"><span>银行客户经理模式</span>${state.mode === 'manager' ? '<span style="color:#2563eb;font-size:12px;">当前</span>' : ''}</span>
+                <span class="mode-option-desc">同源政策事实 + 客群、误区与合规红线</span>
+              </button>
+              <div class="menu-divider"></div>
+              <button type="button" class="mode-option" id="btn-toggle-memory">
+                <span class="mode-option-title">
+                  <span>基础地区偏好记忆</span>
+                  <span style="font-size:12px;color:${state.memoryEnabled ? '#059669' : '#64748b'};">${state.memoryEnabled ? '已开启' : '已停用'}</span>
+                </span>
+                <span class="mode-option-desc">房产等资格信息默认不自动长期保存</span>
+              </button>
+              <div class="menu-divider"></div>
+              <button type="button" class="mode-option" id="btn-open-test-console">
+                <span class="mode-option-title"><span>原型评审测试台</span><span style="font-size:11px;color:#94a3b8;">Alt+D</span></span>
+                <span class="mode-option-desc">切换各交互态与检视隔离状态</span>
+              </button>
+            </div>
+
+            <button type="button" class="mode-trigger" id="btn-mode-trigger">
+              ${ICONS.user}
+              <span>${esc(modeLabel)}</span>
+              ${ICONS.chevDown}
+            </button>
+          </div>
+        `;
+      }
+
+      function renderTopBar() {
+        const el = document.getElementById('top-bar');
+        const regionShort = state.region.replace('市', '');
+        const canReopenReader = !state.reader.open && state.reader.tabs.length > 0 && state.sessionState === 'result' && state.activeNav === 'consult';
+
+        el.innerHTML = `
+          <div>
+            <button type="button" class="region-btn" id="btn-region-trigger">
+              <span>海南 · ${esc(regionShort)}</span>
+              ${ICONS.chevDown}
+            </button>
+            <div class="region-popover ${state.regionMenuOpen ? 'open' : ''}">
+              ${['海口市', '三亚市'].map(r => `
+                <button type="button" class="mode-option ${state.region === r ? 'selected' : ''}" data-set-region="${r}">
+                  <span class="mode-option-title"><span>海南 · ${r.replace('市', '')}</span>${state.region === r ? '<span style="color:#2563eb;font-size:12px;">当前</span>' : ''}</span>
+                  <span class="mode-option-desc">${r === '海口市' ? '含完整模拟租赁与物业费样本' : '提示海口差异化额度参考'}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="top-right">
+            ${canReopenReader ? `
+              <button type="button" class="reopen-reader-btn" id="btn-reopen-reader">
+                ${ICONS.book}
+                <span>政策原文</span>
+              </button>
+            ` : ''}
+
+            <button type="button" class="mock-pill" id="btn-mock-trigger">模拟数据</button>
+
+            <button type="button" class="icon-btn" id="btn-share-summary" title="复制本次结论摘要（含免责声明）">
+              ${ICONS.share}
+            </button>
+
+            <div class="mock-popover ${state.mockPopoverOpen ? 'open' : ''}">
+              <div style="font-weight:600;color:#0f172a;margin-bottom:4px;">模拟数据与演示基准说明</div>
+              <p>本原型使用的海南住房公积金政策文号、额度标准及条款节选均为产品交互评审用<strong>模拟测试样本</strong>（演示基准日：<strong>2026-12-27</strong>），不代表主管部门现行真实审批口径，不代替官方资格认定。</p>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderCenter() {
+        const scrollEl = document.getElementById('center-scroll');
+        const dockEl = document.getElementById('composer-dock');
+
+        // 1. POLICY LIBRARY VIEW
+        if (state.activeNav === 'library') {
+          dockEl.innerHTML = '';
+          const kw = state.libKeyword.trim().toLowerCase();
+          const list = Object.values(POLICIES).filter(d => {
+            if (state.libFilter !== 'all' && d.status !== state.libFilter) return false;
+            if (!kw) return true;
+            return (d.title + d.docCode + d.summary + d.clauses.map(c => c.text).join('')).toLowerCase().includes(kw);
+          });
+
+          scrollEl.innerHTML = `
+            <div class="page-inner">
+              <h1 class="page-title">政策库</h1>
+              <p class="page-sub">收录已审核发布的公开政策原文、施行状态及条款节选，支持直接对照阅读或发起咨询。</p>
+
+              <div class="filter-bar">
+                <div class="search-box">
+                  ${ICONS.search}
+                  <input type="text" id="lib-search" value="${esc(state.libKeyword)}" placeholder="搜索政策名称、文号或关键词（如：租赁备案、物业费、2000）..." />
+                </div>
+                <div class="filter-pills">
+                  ${[
+                    { k: 'all', l: '全部' },
+                    { k: 'current', l: '现行有效' },
+                    { k: 'upcoming', l: '尚未生效' },
+                    { k: 'repealed', l: '已废止' }
+                  ].map(f => `<button type="button" class="filter-pill ${state.libFilter === f.k ? 'active' : ''}" data-lib-filter="${f.k}">${f.l}</button>`).join('')}
+                </div>
+              </div>
+
+              <div>
+                ${list.length === 0 ? `<p style="color:#64748b;padding:24px 0;">未检索到匹配的政策文件。</p>` : list.map(doc => {
+                  const dotColor = doc.status === 'current' ? '#059669' : doc.status === 'upcoming' ? '#2563eb' : '#be123c';
+                  return `
+                    <article class="policy-list-item">
+                      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:8px;flex-wrap:wrap;">
+                        <span class="policy-status-text" style="color:${dotColor};">
+                          <span class="dot" style="background:${dotColor};"></span>${esc(doc.statusLabel)}
+                        </span>
+                        <span style="font-size:12px;color:#64748b;">${esc(doc.docCode)} · 施行日期 ${esc(doc.effectiveDate)}</span>
+                      </div>
+                      <h2 style="font-size:16px;font-weight:600;color:#0f172a;margin-bottom:5px;">《${esc(doc.title)}》</h2>
+                      <p style="font-size:13.5px;color:#475569;margin-bottom:10px;">${esc(doc.summary)}</p>
+                      <div style="display:flex;gap:14px;font-size:13px;">
+                        <button type="button" class="primary-link" data-open-policy="${esc(doc.id)}">查看原文 ${ICONS.arrowDiag}</button>
+                        <button type="button" class="subtle-link" data-ask-about-policy="${esc(doc.id)}">基于此政策提问</button>
+                      </div>
+                    </article>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+
+          const inp = document.getElementById('lib-search');
+          if (inp) {
+            inp.addEventListener('input', e => {
+              state.libKeyword = e.target.value;
+              const pos = e.target.selectionStart;
+              renderCenter();
+              const next = document.getElementById('lib-search');
+              if (next) { next.focus(); next.setSelectionRange(pos, pos); }
+            });
+          }
+          return;
+        }
+
+        // 2. MY SUBSCRIPTIONS VIEW (PRD F06)
+        if (state.activeNav === 'subscriptions') {
+          dockEl.innerHTML = '';
+          scrollEl.innerHTML = `
+            <div class="page-inner">
+              <h1 class="page-title">我的订阅</h1>
+              <p class="page-sub">仅对您明确订阅的政策专题或具体文件发送已审核发布后的更新提醒，未订阅或退订后不再推送。</p>
+
+              <div style="padding:16px 0;border-top:1px solid var(--border-hairline);border-bottom:1px solid var(--border-hairline);display:flex;flex-direction:column;gap:14px;margin-bottom:26px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                  <div>
+                    <div style="font-size:15px;font-weight:600;color:#0f172a;">海南省 · 住房公积金租赁与提取专题</div>
+                    <div style="font-size:12.5px;color:#64748b;">包含新政发布、额度修订与废止变更提醒</div>
+                  </div>
+                  <button type="button" class="step-opt-btn ${state.subscribedTopic ? 'selected' : ''}" style="padding:6px 14px;font-size:13px;" id="btn-sub-topic">
+                    ${state.subscribedTopic ? '已订阅' : '重新订阅'}
+                  </button>
+                </div>
+
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                  <div>
+                    <div style="font-size:15px;font-weight:600;color:#0f172a;">《关于优化租赁住房提取住房公积金有关事项的通知》</div>
+                    <div style="font-size:12.5px;color:#64748b;">琼公积金规〔2025〕3号 · 关联修订版本同步提醒</div>
+                  </div>
+                  <button type="button" class="step-opt-btn ${state.subscribedRentDoc ? 'selected' : ''}" style="padding:6px 14px;font-size:13px;" id="btn-sub-doc">
+                    ${state.subscribedRentDoc ? '已关注' : '关注此文件'}
+                  </button>
+                </div>
+              </div>
+
+              <div style="font-size:13px;font-weight:600;color:#64748b;margin-bottom:12px;">已收到的政策更新通知</div>
+              ${state.subscribedTopic || state.subscribedRentDoc ? SUBSCRIPTION_NOTIFICATIONS.map(n => `
+                <article style="padding:16px 18px;border-radius:12px;background:#f8fbff;border:1px solid #e2ecfa;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+                    <span class="policy-status-text" style="color:#2563eb;"><span class="dot" style="background:#2563eb;"></span>${esc(n.statusLabel)}</span>
+                    <span style="font-size:12px;color:#64748b;">发布于 ${esc(n.date)}</span>
+                  </div>
+                  <div style="font-size:15.5px;font-weight:600;color:#0f172a;margin-bottom:6px;">${esc(n.title)}</div>
+                  <p style="font-size:13.5px;color:#475569;margin-bottom:12px;">${esc(n.summary)}</p>
+                  <div style="display:flex;gap:16px;font-size:13.5px;">
+                    <button type="button" class="primary-link" data-open-notif-doc="${esc(n.docId)}" data-open-notif-clause="${esc(n.clauseId)}">查阅新规原文 ${ICONS.arrowDiag}</button>
+                    <button type="button" class="subtle-link" data-run-preset-prompt="听说海口租房额度涨到2000元了，我已办租赁备案、缴满1年且夫妻在海口无房，今天去办能按2000元提吗？">核对今日与新规差异</button>
+                  </div>
+                </article>
+              `).join('') : `
+                <p style="font-size:13.5px;color:#64748b;padding:16px 0;">您已取消全部订阅，系统不会向您发送新的主动推送提醒。</p>
+              `}
+            </div>
+          `;
+          return;
+        }
+
+        // 3. CONSULTATION VIEW: IDLE STATE
+        if (state.sessionState === 'idle') {
+          scrollEl.innerHTML = `
+            <div class="welcome-wrap">
+              <div class="welcome-head">
+                ${BRAND_LOGO_SVG(28)}
+                <h1 class="welcome-title">有什么公积金政策问题想核实？</h1>
+              </div>
+              <p class="welcome-sub">对照已审核公开政策原文作答，明确效力时效、待确认条件与依据边界。</p>
+
+              <div class="starter-list">
+                <button type="button" class="starter-btn" data-starter-prompt="我在海口租房，房租和物业费都能用公积金付吗？">
+                  <div class="starter-tag">租房与物业费核实</div>
+                  <div class="starter-q">我在海口租房，房租和物业费都能用公积金付吗？</div>
+                </button>
+                <button type="button" class="starter-btn" data-starter-prompt="听说海口租房额度涨到2000元了，我已办租赁备案、缴满1年且夫妻在海口无房，今天去办能按2000元提吗？">
+                  <div class="starter-tag">2027 新额度生效核实</div>
+                  <div class="starter-q">听说海口租房额度涨到2000元了，今天能按2000提吗？</div>
+                </button>
+                <button type="button" class="starter-btn" data-starter-prompt="帮表弟问：网上搜到2016年有个放宽物业费提取的旧文件，他在海口租房刚交2个月、没办备案，现在能按那个提物业费和房租吗？">
+                  <div class="starter-tag">代亲友核查旧规定</div>
+                  <div class="starter-q">帮表弟问：2016年放宽物业费提取的旧文件还能用吗？</div>
+                </button>
+                <button type="button" class="starter-btn" data-starter-prompt="我在海口租房，房租和物业费都能用公积金付吗？" data-starter-mode="manager">
+                  <div class="starter-tag">银行客户经理视角</div>
+                  <div class="starter-q">查看租房与物业费政策要点、客群及对客合规指引</div>
+                </button>
+              </div>
+            </div>
+          `;
+
+          dockEl.innerHTML = `
+            <div class="composer-inner">
+              <form class="composer-pill" id="main-composer-form">
+                <input type="text" class="composer-input" id="main-composer-input" placeholder="输入政策名称或具体问题，例如：在海口租房每月能提多少公积金？" autofocus />
+                <button type="submit" class="send-circle-btn" aria-label="发送">${ICONS.arrowUp}</button>
+              </form>
+            </div>
+          `;
+          bindComposer(true);
+          return;
+        }
+
+        // 4. CONSULTATION VIEW: LOADING / QUERYING STATE
+        if (state.sessionState === 'loading') {
+          const steps = ['正在检索海南省已审核现行政策原文…', '正在核对条款时效、适用范围与依据边界…'];
+          scrollEl.innerHTML = `
+            <div class="consult-inner">
+              <div class="user-bubble-row">
+                <div class="user-bubble">${esc(state.currentPrompt)}</div>
+              </div>
+              <div class="loading-block">
+                <div class="loading-head">
+                  ${BRAND_LOGO_SVG(22, 'pulse-logo')}
+                  <span>${esc(steps[state.loadingStep] || steps[0])}</span>
+                </div>
+                <div class="skeleton-line" style="width:76%;"></div>
+                <div class="skeleton-line" style="width:92%;"></div>
+                <div class="skeleton-line" style="width:58%;"></div>
+              </div>
+            </div>
+          `;
+          dockEl.innerHTML = `
+            <div class="composer-inner">
+              <div class="composer-pill" style="opacity:0.65;pointer-events:none;">
+                <input type="text" class="composer-input" placeholder="正在检索政策依据..." disabled />
+                <button type="button" class="send-circle-btn" disabled>${ICONS.arrowUp}</button>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        // 5. CONSULTATION VIEW: RESULT & DYNAMIC STEP-BY-STEP FOLLOW-UP
+        const bucket = state.buckets[activeBucketKey()];
+        const ev = evaluate(state.parsed, bucket);
+
+        // Determine active stepper question
+        const qList = ev.stepperQuestions;
+        let currentQ = null;
+        if (qList.length > 0) {
+          if (state.editingStepper) {
+            const safeIdx = Math.min(state.stepperIdx, qList.length - 1);
+            currentQ = { ...qList[safeIdx], index: safeIdx, total: qList.length };
+          } else {
+            const firstUnansweredIdx = qList.findIndex(q => !bucket[q.key]);
+            if (firstUnansweredIdx !== -1) {
+              currentQ = { ...qList[firstUnansweredIdx], index: firstUnansweredIdx, total: qList.length };
+            }
+          }
+        }
+
+        const confirmedParts = [];
+        if (ev.effectiveConds) {
+          if (ev.effectiveConds.contribMonths === 'gte3') confirmedParts.push('连续缴满 3 个月');
+          if (ev.effectiveConds.contribMonths === 'lt3') confirmedParts.push('连续缴存未满 3 个月');
+          if (ev.effectiveConds.contribMonths === 'unsure') confirmedParts.push('缴存时间待核实');
+          if (ev.effectiveConds.familyNoHouse === 'yes') confirmedParts.push(`${state.parsed.city}家庭无房`);
+          if (ev.effectiveConds.familyNoHouse === 'no') confirmedParts.push(`${state.parsed.city}名下有房`);
+          if (ev.effectiveConds.familyNoHouse === 'unsure') confirmedParts.push('房产情况待核实');
+          if (ev.effectiveConds.leaseRegistered === 'registered') confirmedParts.push('已办租赁备案');
+          if (ev.effectiveConds.leaseRegistered === 'unregistered') confirmedParts.push('未办租赁备案');
+          if (ev.effectiveConds.leaseRegistered === 'unsure') confirmedParts.push('备案状态待核实');
+        }
+
+        const iconFor = type => type === 'home' ? ICONS.home : type === 'clock' ? ICONS.clock : type === 'info' ? ICONS.info : ICONS.doc;
+
+        scrollEl.innerHTML = `
+          <div class="consult-inner">
+            ${state.mode === 'proxy' ? `
+              <div class="context-strip">
+                <span>当前为代他人咨询，所选个人条件仅用于本次临时测算，不会保存至您的个人资料。</span>
+                <button type="button" class="primary-link" style="font-size:12.5px;" data-set-mode="personal">切回个人模式</button>
+              </div>
+            ` : state.mode === 'manager' ? `
+              <div class="context-strip">
+                <span>银行客户经理模式：政策事实与个人视图一致，下方附加客群分析与合规红线指引。</span>
+                <button type="button" class="primary-link" style="font-size:12.5px;" data-set-mode="personal">切回个人模式</button>
+              </div>
+            ` : ''}
+
+            <!-- User Prompt Bubble -->
+            <div class="user-bubble-row">
+              <div class="user-bubble">${esc(state.currentPrompt)}</div>
+            </div>
+
+            <!-- Structured AI Headline + Concise Points -->
+            <div class="ai-headline-row">
+              ${BRAND_LOGO_SVG(24)}
+              <h1 class="ai-headline">${esc(ev.headline)}</h1>
+            </div>
+
+            <div class="ai-points">
+              ${ev.points.map(pt => `
+                <div class="ai-point">
+                  <span class="ai-point-icon">${iconFor(pt.icon)}</span>
+                  <div>
+                    <strong>${esc(pt.label)}</strong>
+                    <span>${esc(pt.text)}</span>
+                    ${(pt.citeIndices || []).map(num => {
+                      const c = ev.citations[num - 1];
+                      if (!c) return '';
+                      const isAct = state.reader.open && state.reader.activeDocId === c.docId && state.reader.activeClauseId === c.clauseId;
+                      return `<button type="button" class="cite-num ${isAct ? 'active' : ''}" data-cite-doc="${esc(c.docId)}" data-cite-clause="${esc(c.clauseId)}" data-cite-num="${num}" title="定位并高亮对应政策原文">[${num}]</button>`;
+                    }).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- Action & Progressive Disclosure Links -->
+            <div class="answer-links-row">
+              ${ev.citations.length > 0 ? `
+                <button type="button" class="primary-link" id="btn-view-all-cites">
+                  <span>查看 ${ev.citations.length} 条政策依据</span>
+                  ${ICONS.arrowDiag}
+                </button>
+              ` : ''}
+
+              ${ev.hasRent ? `
+                <button type="button" class="subtle-link ${state.activeDisclosure === 'materials' ? 'open' : ''}" data-disclosure="materials">办理材料与流程</button>
+                <button type="button" class="subtle-link ${state.activeDisclosure === 'diff' ? 'open' : ''}" data-disclosure="diff">新旧标准对比</button>
+              ` : ''}
+
+              ${ev.hasPropGap ? `
+                <button type="button" class="subtle-link ${state.activeDisclosure === 'script' ? 'open' : ''}" data-disclosure="script">官方核实话术</button>
+              ` : ''}
+            </div>
+
+            <!-- Expanded On-Demand Inline Disclosure -->
+            ${state.activeDisclosure === 'materials' ? `
+              <div class="inline-disclosure">
+                <div style="font-weight:600;color:#0f172a;margin-bottom:6px;">海口市租赁住房提取办理材料与渠道</div>
+                <ul style="padding-left:18px;display:flex;flex-direction:column;gap:4px;">
+                  ${POLICIES['P-2025-RENT'].materials.map(m => `<li>${esc(m)}</li>`).join('')}
+                </ul>
+                <div style="margin-top:8px;">
+                  <button type="button" class="primary-link" style="font-size:12.5px;" data-cite-doc="P-2025-RENT" data-cite-clause="C-2025-6" data-cite-num="1">在右侧核验第六条原文 ${ICONS.arrowDiag}</button>
+                </div>
+              </div>
+            ` : ''}
+
+            ${state.activeDisclosure === 'diff' ? `
+              <div class="inline-disclosure">
+                <div style="font-weight:600;color:#0f172a;margin-bottom:4px;">现行规定（2025版）与待生效新规（2027-02-01起）对比</div>
+                <table class="diff-table">
+                  <thead><tr><th>对比项</th><th>现行有效（今日适用）</th><th>2027-02-01 起生效</th></tr></thead>
+                  <tbody>
+                    ${VERSION_DIFF.map(r => `<tr><td><strong>${esc(r.dim)}</strong></td><td>${esc(r.oldVal)}</td><td>${esc(r.newVal)}</td></tr>`).join('')}
+                  </tbody>
+                </table>
+                <div style="margin-top:8px;display:flex;gap:14px;">
+                  <button type="button" class="primary-link" style="font-size:12.5px;" data-cite-doc="P-2025-RENT" data-cite-clause="C-2025-4" data-cite-num="1">定位现行第四条</button>
+                  <button type="button" class="primary-link" style="font-size:12.5px;" data-cite-doc="P-2027-NEW" data-cite-clause="C-2027-1" data-cite-num="3">定位2027新规原文</button>
+                </div>
+              </div>
+            ` : ''}
+
+            ${state.activeDisclosure === 'script' ? `
+              <div class="inline-disclosure">
+                <div style="font-weight:600;color:#0f172a;margin-bottom:4px;">官方核实入口：海南省住房公积金服务热线 0898-12329 / “海易办”在线咨询</div>
+                <p style="margin-bottom:8px;">“${esc(ev.inquiryScript)}”</p>
+                <button type="button" class="step-opt-btn" style="padding:5px 14px;font-size:12.5px;" data-copy="${esc(ev.inquiryScript)}">复制建议咨询话术</button>
+              </div>
+            ` : ''}
+
+            <!-- Step-by-Step Dynamic Follow-up Card (1 / N) -->
+            ${currentQ ? `
+              <section class="stepper-card" aria-label="补充核对条件">
+                <div class="stepper-top">
+                  <div class="stepper-q">${esc(currentQ.question)}</div>
+                  <div class="stepper-count">${currentQ.index + 1} / ${currentQ.total}</div>
+                </div>
+                <div class="stepper-options">
+                  ${currentQ.options.map(opt => `
+                    <button type="button" class="step-opt-btn ${bucket[currentQ.key] === opt.val ? 'selected' : ''}" data-step-key="${esc(currentQ.key)}" data-step-val="${esc(opt.val)}">
+                      ${esc(opt.label)}
+                    </button>
+                  `).join('')}
+                </div>
+                ${currentQ.index > 0 || state.editingStepper ? `
+                  <div class="stepper-foot">
+                    ${currentQ.index > 0 ? `<button type="button" class="subtle-link" id="btn-step-prev">← 返回上一项</button>` : `<span></span>`}
+                    ${state.editingStepper ? `<button type="button" class="primary-link" style="font-size:12.5px;" id="btn-step-done">完成修改</button>` : ''}
+                  </div>
+                ` : ''}
+              </section>
+            ` : (qList.length > 0 && confirmedParts.length > 0) ? `
+              <div class="completed-cond-bar">
+                <span>已核对条件：${esc(confirmedParts.join(' · '))}</span>
+                <button type="button" class="primary-link" style="font-size:13px;" id="btn-edit-stepper">修改条件</button>
+              </div>
+            ` : ''}
+
+            <!-- Next Steps (Shown cleanly once decisive step is complete or immediate action exists) -->
+            ${ev.nextSteps.length > 0 ? `
+              <div class="next-steps-block">
+                <div class="next-steps-title">下一步建议</div>
+                <ul class="next-steps-list">
+                  ${ev.nextSteps.map((s, i) => `<li><span style="color:#64748b;margin-right:6px;">${i + 1}.</span>${esc(s)}</li>`).join('')}
+                </ul>
+              </div>
+            ` : ''}
+
+            <!-- Bank Account Manager Structured Analysis (Only in Manager Mode) -->
+            ${state.mode === 'manager' && ev.managerData ? `
+              <section class="rm-section" aria-label="银行客户经理工作指引">
+                <div class="rm-head">
+                  <span class="rm-title">银行客户经理服务与合规指引</span>
+                  <button type="button" class="step-opt-btn" style="padding:5px 12px;font-size:12.5px;" data-copy="${esc(ev.managerData.copyScript)}">复制对客合规摘要</button>
+                </div>
+                <div class="rm-grid">
+                  <div>
+                    <div class="rm-item-title"><span>1. 关注客群与依据</span><span class="rm-subtag">政策事实</span></div>
+                    <p class="rm-text">${esc(ev.managerData.audience)}</p>
+                  </div>
+                  <div>
+                    <div class="rm-item-title"><span>2. 客户高频误区</span><span class="rm-subtag">沟通预判</span></div>
+                    <ul style="padding-left:16px;font-size:13px;color:#374151;display:flex;flex-direction:column;gap:3px;">
+                      ${ev.managerData.misconceptions.map(m => `<li>${esc(m)}</li>`).join('')}
+                    </ul>
+                  </div>
+                  <div>
+                    <div class="rm-item-title"><span>3. 可提供的解释与协助</span><span class="rm-subtag">办理指引</span></div>
+                    <p class="rm-text">${esc(ev.managerData.guidance)}</p>
+                  </div>
+                  <div>
+                    <div class="rm-item-title"><span>4. 服务机会与合规红线</span><span class="rm-subtag">业务建议</span></div>
+                    <p class="rm-text">${esc(ev.managerData.serviceAdvice)}</p>
+                    <div class="rm-redline"><strong>严禁承诺：</strong>${esc(ev.managerData.redlines)}</div>
+                  </div>
+                </div>
+              </section>
+            ` : ''}
+
+            <!-- Appended Follow-up Q&A Turns -->
+            ${state.extraTurns.length > 0 ? `
+              <div class="followup-turns">
+                ${state.extraTurns.map(turn => `
+                  <div>
+                    <div class="user-bubble-row" style="margin-bottom:14px;">
+                      <div class="user-bubble">${esc(turn.q)}</div>
+                    </div>
+                    <div class="ai-point" style="padding-left:2px;">
+                      <span style="margin-top:2px;">${BRAND_LOGO_SVG(18)}</span>
+                      <div>
+                        <span>${esc(turn.a)}</span>
+                        ${turn.cites.map(c => {
+                          const idx = state.reader.tabs.findIndex(t => t.docId === c.docId && t.clauseId === c.clauseId);
+                          const num = idx !== -1 ? state.reader.tabs[idx].num : 1;
+                          return `<button type="button" class="cite-num" data-cite-doc="${esc(c.docId)}" data-cite-clause="${esc(c.clauseId)}" data-cite-num="${num}">[${num}]</button>`;
+                        }).join('')}
+                      </div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            <div style="margin-top:20px;font-size:12px;color:#94a3b8;">
+              基于已审核公开政策生成的参考结论，最终资格与额度以住房公积金管理中心审批为准。
+            </div>
+          </div>
+        `;
+
+        // Bottom Docked Follow-up Composer
+        dockEl.innerHTML = `
+          <div class="composer-inner">
+            ${ev.quickFollowUps && ev.quickFollowUps.length > 0 ? `
+              <div class="quick-prompts">
+                ${ev.quickFollowUps.map(q => `<button type="button" class="quick-chip" data-quick-ask="${esc(q)}">${esc(q)}</button>`).join('')}
+              </div>
+            ` : ''}
+            <form class="composer-pill" id="main-composer-form">
+              <input type="text" class="composer-input" id="main-composer-input" placeholder="继续提问..." />
+              <button type="submit" class="send-circle-btn" aria-label="发送">${ICONS.arrowUp}</button>
+            </form>
+          </div>
+        `;
+        bindComposer(false);
+      }
+
+      function bindComposer(isNewSession) {
+        const form = document.getElementById('main-composer-form');
+        if (!form) return;
+        form.addEventListener('submit', e => {
+          e.preventDefault();
+          const inp = document.getElementById('main-composer-input');
+          const text = inp.value.trim();
+          if (!text) return;
+          if (isNewSession) {
+            runConsultation(text);
+          } else {
+            submitFollowUp(text);
+          }
+        });
+      }
+
+      function submitFollowUp(text) {
+        const res = answerFollowUp(text);
+        state.extraTurns.push({ q: text, a: res.text, cites: res.cites });
+        // Register any newly referenced policy into reader tabs and highlight it!
+        res.cites.forEach(c => {
+          if (!state.reader.tabs.some(t => t.docId === c.docId && t.clauseId === c.clauseId)) {
+            const doc = POLICIES[c.docId];
+            state.reader.tabs.push({
+              num: state.reader.tabs.length + 1,
+              docId: c.docId,
+              clauseId: c.clauseId,
+              tabLabel: doc.tabLabel,
+              docTitle: doc.shortTitle
+            });
+          }
+        });
+        if (res.cites[0]) {
+          const found = state.reader.tabs.find(t => t.docId === res.cites[0].docId && t.clauseId === res.cites[0].clauseId);
+          focusCitation(res.cites[0].docId, res.cites[0].clauseId, found ? found.num : 1);
+        } else {
+          renderAll();
+        }
+        requestAnimationFrame(() => {
+          const sc = document.getElementById('center-scroll');
+          if (sc) sc.scrollTo({ top: sc.scrollHeight, behavior: 'smooth' });
+        });
+      }
+
+      function renderReader() {
+        const el = document.getElementById('policy-reader');
+        el.classList.toggle('open', state.reader.open);
+        if (!state.reader.open) {
+          el.innerHTML = '';
+          return;
+        }
+
+        const doc = POLICIES[state.reader.activeDocId] || POLICIES['P-2023-PROP'];
+        const maxPage = Math.max(...doc.clauses.map(c => c.page || 1));
+        const activeClauseObj = doc.clauses.find(c => c.id === state.reader.activeClauseId) || doc.clauses[0];
+        const curPage = activeClauseObj ? (activeClauseObj.page || 1) : 1;
+
+        el.innerHTML = `
+          <div class="reader-top">
+            <div class="reader-heading">
+              ${ICONS.book}
+              <span>政策原文</span>
+            </div>
+            <button type="button" class="icon-btn" id="btn-close-reader" title="关闭政策原文">
+              ${ICONS.close}
+            </button>
+          </div>
+
+          <div class="reader-tabs">
+            ${state.reader.tabs.map(t => {
+              const isAct = t.docId === doc.id && t.clauseId === state.reader.activeClauseId;
+              return `
+                <button type="button" class="reader-tab ${isAct ? 'active' : ''}" data-cite-doc="${esc(t.docId)}" data-cite-clause="${esc(t.clauseId)}" data-cite-num="${t.num}">
+                  ${esc(t.tabLabel)}<sup>${t.num}</sup>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="reader-body" id="reader-body-scroll">
+            <article class="paper-sheet">
+              <h2 class="paper-title">${esc(doc.title)}</h2>
+              <div class="paper-subtitle">${esc(doc.docCode)} · ${esc(doc.statusLabel)} · 模拟文件</div>
+
+              ${doc.status === 'upcoming' ? `
+                <div class="paper-status-alert" style="background:#eef4ff;color:#1e40af;">
+                  本文件将于 <strong>2027-02-01</strong> 起正式施行；今日（2026-12-27）办理仍适用现行《琼公积金规〔2025〕3号》。
+                </div>
+              ` : ''}
+
+              ${doc.status === 'repealed' ? `
+                <div class="paper-status-alert" style="background:#fff1f2;color:#be123c;">
+                  本文件已于 <strong>2021-07-01</strong> 废止，仅供历史沿革查阅，不可用于当前资格判定。
+                </div>
+              ` : ''}
+
+              <div class="paper-rule"></div>
+
+              <div class="paper-clauses">
+                ${doc.clauses.map(cl => {
+                  const isHl = cl.id === state.reader.activeClauseId;
+                  return `
+                    <div class="paper-clause" data-paper-clause="${esc(cl.id)}">
+                      <div class="paper-clause-title">${esc(cl.heading)}</div>
+                      <div class="paper-clause-body">
+                        <div class="bookmark-slot">${isHl ? ICONS.bookmark : ''}</div>
+                        <div>${isHl ? highlightInlinePhrase(cl.text, cl.highlightPhrase) : esc(cl.text)}</div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="paper-footer">
+                <span class="paper-footer-line"></span>
+                <span>第 ${curPage} 页 / 共 ${maxPage} 页</span>
+                <span class="paper-footer-line"></span>
+              </div>
+            </article>
+          </div>
+        `;
+      }
+
+      function renderTestConsole() {
+        const el = document.getElementById('test-console');
+        el.classList.toggle('open', state.testConsoleOpen);
+        if (!state.testConsoleOpen) return;
+
+        el.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <strong style="font-size:13px;">原型评审测试台（默认隐藏）</strong>
+            <button type="button" style="color:#94a3b8;" id="btn-close-test">关闭</button>
+          </div>
+
+          <div style="font-size:11.5px;color:#94a3b8;margin-bottom:6px;">快速切换全部交互态</div>
+          <button type="button" class="test-btn" data-test-action="idle">1. 初始欢迎页面（原文区关闭）</button>
+          <button type="button" class="test-btn" data-test-action="loading">2. 演示“查询中”加载检索态</button>
+          <button type="button" class="test-btn" data-test-action="s1">3. 复合查询 + 单题步进追问 + 证据不足（参考图同款）</button>
+          <button type="button" class="test-btn" data-test-action="s2">4. 2027新规时效拦截（提问已含全部条件，0重复追问）</button>
+          <button type="button" class="test-btn" data-test-action="s3">5. 代他人查询 + 2016废止旧文辨析</button>
+          <button type="button" class="test-btn" data-test-action="manager">6. 银行客户经理模式（四维客群与合规红线）</button>
+
+          <div style="margin-top:10px;padding:8px 10px;background:#020617;border-radius:7px;font-family:monospace;font-size:11px;color:#cbd5e1;line-height:1.5;">
+            <div>nav=${state.activeNav} | state=${state.sessionState} | mode=${state.mode}</div>
+            <div>readerOpen=${state.reader.open} | active=${state.reader.activeDocId}/${state.reader.activeClauseId}</div>
+            <div>personal=${JSON.stringify(state.buckets.personal)}</div>
+            <div>proxy=${JSON.stringify(state.buckets.proxy)}</div>
+          </div>
+        `;
+      }
+
+      function renderAll() {
+        renderSidebar();
+        renderTopBar();
+        renderCenter();
+        renderReader();
+        renderTestConsole();
+      }
+
+      // Global click delegation
+      document.addEventListener('click', e => {
+        const btn = e.target.closest('button');
+
+        if (state.modeMenuOpen && !e.target.closest('#mode-menu') && !e.target.closest('#btn-mode-trigger')) {
+          state.modeMenuOpen = false;
+          renderSidebar();
+        }
+        if (state.regionMenuOpen && !e.target.closest('.region-popover') && !e.target.closest('#btn-region-trigger')) {
+          state.regionMenuOpen = false;
+          renderTopBar();
+        }
+        if (state.mockPopoverOpen && !e.target.closest('.mock-popover') && !e.target.closest('#btn-mock-trigger')) {
+          state.mockPopoverOpen = false;
+          renderTopBar();
+        }
+
+        if (!btn) return;
+
+        if (btn.id === 'btn-new-chat') {
+          clearTimeout(loadTimer);
+          state.activeNav = 'consult';
+          state.sessionState = 'idle';
+          state.activeHistoryId = null;
+          state.reader.open = false;
+          state.reader.tabs = [];
+          renderAll();
+          return;
+        }
+        if (btn.dataset.nav) {
+          state.activeNav = btn.dataset.nav;
+          if (state.activeNav === 'subscriptions') state.unreadNotif = false;
+          if (state.activeNav !== 'consult') state.reader.open = false;
+          renderAll();
+          return;
+        }
+        if (btn.dataset.history) {
+          const h = HISTORY_PRESETS.find(x => x.id === btn.dataset.history);
+          if (h) {
+            runConsultation(h.prompt, {
+              historyId: h.id,
+              forceMode: h.mode,
+              instant: true,
+              preferLastCite: h.id === 'H1'
+            });
+          }
+          return;
+        }
+        if (btn.id === 'btn-mode-trigger') {
+          state.modeMenuOpen = !state.modeMenuOpen;
+          renderSidebar();
+          return;
+        }
+        if (btn.dataset.setMode) {
+          state.mode = btn.dataset.setMode;
+          state.modeMenuOpen = false;
+          state.editingStepper = false;
+          state.stepperIdx = 0;
+          renderAll();
+          const labels = { personal: '个人模式', proxy: '代他人咨询（独立临时条件）', manager: '银行客户经理模式' };
+          showToast(`已切换至${labels[state.mode]}`);
+          return;
+        }
+        if (btn.id === 'btn-toggle-memory') {
+          state.memoryEnabled = !state.memoryEnabled;
+          renderSidebar();
+          showToast(state.memoryEnabled ? '已开启基础地区偏好记忆' : '已停用个性化记忆');
+          return;
+        }
+        if (btn.id === 'btn-open-test-console') {
+          state.modeMenuOpen = false;
+          state.testConsoleOpen = !state.testConsoleOpen;
+          renderSidebar();
+          renderTestConsole();
+          return;
+        }
+        if (btn.id === 'btn-close-test') {
+          state.testConsoleOpen = false;
+          renderTestConsole();
+          return;
+        }
+        if (btn.id === 'btn-region-trigger') {
+          state.regionMenuOpen = !state.regionMenuOpen;
+          renderTopBar();
+          return;
+        }
+        if (btn.dataset.setRegion) {
+          state.region = btn.dataset.setRegion;
+          state.regionMenuOpen = false;
+          if (state.sessionState === 'result') {
+            state.parsed.city = state.region;
+          }
+          renderAll();
+          showToast(`已切换地区：海南 · ${state.region.replace('市', '')}`);
+          return;
+        }
+        if (btn.id === 'btn-mock-trigger') {
+          state.mockPopoverOpen = !state.mockPopoverOpen;
+          renderTopBar();
+          return;
+        }
+        if (btn.id === 'btn-share-summary') {
+          const ev = evaluate(state.parsed, state.buckets[activeBucketKey()]);
+          const text = state.mode === 'manager' && ev.managerData
+            ? ev.managerData.copyScript
+            : `【政策通参考结论（模拟数据）】${ev.headline}（最终资格以住房公积金管理中心审批为准）`;
+          copyText(text, '已复制本次参考结论摘要');
+          return;
+        }
+        if (btn.id === 'btn-reopen-reader' || btn.id === 'btn-view-all-cites') {
+          const first = state.reader.tabs[0];
+          if (first) focusCitation(first.docId, first.clauseId, first.num);
+          return;
+        }
+        if (btn.id === 'btn-close-reader') {
+          state.reader.open = false;
+          renderTopBar();
+          renderCenter();
+          renderReader();
+          return;
+        }
+        if (btn.dataset.citeDoc) {
+          focusCitation(btn.dataset.citeDoc, btn.dataset.citeClause, Number(btn.dataset.citeNum) || 1);
+          return;
+        }
+        if (btn.dataset.disclosure) {
+          state.activeDisclosure = state.activeDisclosure === btn.dataset.disclosure ? null : btn.dataset.disclosure;
+          renderCenter();
+          return;
+        }
+        if (btn.dataset.stepKey && btn.dataset.stepVal) {
+          const bKey = activeBucketKey();
+          state.buckets[bKey][btn.dataset.stepKey] = btn.dataset.stepVal;
+          const ev = evaluate(state.parsed, state.buckets[bKey]);
+          if (state.editingStepper) {
+            if (state.stepperIdx < ev.stepperQuestions.length - 1) {
+              state.stepperIdx += 1;
+            } else {
+              state.editingStepper = false;
+            }
+          }
+          // Update reader tabs if citations changed (e.g. unlocked 2027 rule after selecting '已备案')
+          const prevOpen = state.reader.open;
+          syncReaderWithEval(ev, false);
+          state.reader.open = prevOpen || ev.citations.length > 0;
+          renderAll();
+          return;
+        }
+        if (btn.id === 'btn-step-prev') {
+          state.editingStepper = true;
+          state.stepperIdx = Math.max(0, state.stepperIdx - 1);
+          renderCenter();
+          return;
+        }
+        if (btn.id === 'btn-step-done') {
+          state.editingStepper = false;
+          renderCenter();
+          return;
+        }
+        if (btn.id === 'btn-edit-stepper') {
+          state.editingStepper = true;
+          state.stepperIdx = 0;
+          renderCenter();
+          return;
+        }
+        if (btn.dataset.copy) {
+          copyText(btn.dataset.copy, '已复制到剪贴板');
+          return;
+        }
+        if (btn.dataset.quickAsk) {
+          submitFollowUp(btn.dataset.quickAsk);
+          return;
+        }
+        if (btn.dataset.starterPrompt) {
+          runConsultation(btn.dataset.starterPrompt, {
+            forceMode: btn.dataset.starterMode || undefined,
+            preferLastCite: btn.dataset.starterPrompt.includes('物业费')
+          });
+          return;
+        }
+        if (btn.dataset.libFilter) {
+          state.libFilter = btn.dataset.libFilter;
+          renderCenter();
+          return;
+        }
+        if (btn.dataset.openPolicy) {
+          const doc = POLICIES[btn.dataset.openPolicy];
+          if (doc) focusCitation(doc.id, doc.clauses[0].id, 1);
+          return;
+        }
+        if (btn.dataset.askAboutPolicy) {
+          const map = {
+            'P-2025-RENT': '我在海口租房，想确认现行租房提取公积金的条件和每月最高额度。',
+            'P-2027-NEW': '听说海口租房额度涨到2000元了，我已办租赁备案、缴满1年且夫妻在海口无房，今天去办能按2000元提吗？',
+            'P-2023-PROP': '我在海口租房，合同约定物业费由租客自己交，能用公积金付物业费吗？',
+            'P-2016-OLD': '帮表弟问：网上搜到2016年有个放宽物业费提取的旧文件，现在还能按那个提物业费吗？'
+          };
+          runConsultation(map[btn.dataset.askAboutPolicy] || HISTORY_PRESETS[0].prompt);
+          return;
+        }
+        if (btn.id === 'btn-sub-topic') {
+          state.subscribedTopic = !state.subscribedTopic;
+          renderSidebar();
+          renderCenter();
+          showToast(state.subscribedTopic ? '已订阅专题更新通知' : '已取消订阅，后续不再推送提醒');
+          return;
+        }
+        if (btn.id === 'btn-sub-doc') {
+          state.subscribedRentDoc = !state.subscribedRentDoc;
+          renderCenter();
+          showToast(state.subscribedRentDoc ? '已关注该政策文件' : '已取消关注该政策文件');
+          return;
+        }
+        if (btn.dataset.openNotifDoc) {
+          focusCitation(btn.dataset.openNotifDoc, btn.dataset.openNotifClause, 1);
+          return;
+        }
+        if (btn.dataset.runPresetPrompt) {
+          runConsultation(btn.dataset.runPresetPrompt, { instant: true });
+          return;
+        }
+        if (btn.dataset.testAction) {
+          const act = btn.dataset.testAction;
+          state.testConsoleOpen = false;
+          if (act === 'idle') {
+            state.activeNav = 'consult';
+            state.sessionState = 'idle';
+            state.reader.open = false;
+            renderAll();
+          } else if (act === 'loading') {
+            runConsultation(HISTORY_PRESETS[0].prompt, { instant: false, preferLastCite: true });
+          } else if (act === 's1') {
+            runConsultation(HISTORY_PRESETS[0].prompt, { historyId: 'H1', forceMode: 'personal', instant: true, preferLastCite: true });
+          } else if (act === 's2') {
+            runConsultation(HISTORY_PRESETS[1].prompt, { historyId: 'H2', forceMode: 'personal', instant: true });
+          } else if (act === 's3') {
+            runConsultation(HISTORY_PRESETS[2].prompt, { historyId: 'H3', forceMode: 'proxy', instant: true });
+          } else if (act === 'manager') {
+            runConsultation(HISTORY_PRESETS[0].prompt, { historyId: 'H1', forceMode: 'manager', instant: true, preferLastCite: true });
+          }
+          return;
+        }
+      });
+
+      // Keyboard shortcut Alt+D for Prototype Test Console
+      document.addEventListener('keydown', e => {
+        if (e.altKey && (e.key === 'd' || e.key === 'D')) {
+          e.preventDefault();
+          state.testConsoleOpen = !state.testConsoleOpen;
+          renderTestConsole();
+        }
+      });
+
+      // Initial boot: replicate reference mockup cleanly (H1, right reader open on 物业费 [2])
+      const initEv = evaluate(state.parsed, state.buckets.personal);
+      syncReaderWithEval(initEv, true);
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
