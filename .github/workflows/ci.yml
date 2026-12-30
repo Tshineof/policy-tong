@@ -1,0 +1,197 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-check-and-test:
+    name: Backend Lint, Typecheck & PGVector Integration Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: policy_tong
+          POSTGRES_PASSWORD: policy_tong_ci_password
+          POSTGRES_DB: policy_tong_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U policy_tong -d policy_tong_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      APP_ENV: test
+      DEMO_MODE: "true"
+      PROVIDER_MODE: stub
+      FIXED_CLOCK_ISO: "2030-01-10T02:00:00Z"
+      DATABASE_URL: postgresql+psycopg://policy_tong:policy_tong_ci_password@127.0.0.1:5432/policy_tong_test
+      TEST_DATABASE_URL: postgresql+psycopg://policy_tong:policy_tong_ci_password@127.0.0.1:5432/policy_tong_test
+      SESSION_SECRET: ci-isolated-session-secret-not-for-production
+      BLOB_ROOT: /tmp/policy-tong-ci-blobs
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12 & uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install backend dependencies
+        working-directory: server
+        run: uv sync --extra dev --frozen
+
+      - name: Backend Ruff lint
+        working-directory: server
+        run: uv run ruff check app tests ../evals
+
+      - name: Backend Mypy typecheck
+        working-directory: server
+        run: uv run mypy app
+
+      - name: Run Alembic migrations on isolated CI database
+        working-directory: server
+        run: uv run alembic upgrade head
+
+      - name: Run backend integration & regression tests (Q01-Q20, E01-E22, Defect tests)
+        working-directory: server
+        run: uv run pytest -v --tb=short
+
+      - name: Run synthetic RAG benchmark smoke check
+        working-directory: server
+        run: uv run python ../evals/benchmark.py --dataset ../evals/datasets/synthetic_i1.json
+
+      - name: Check OpenAPI contract drift
+        working-directory: server
+        run: |
+          uv run python -m app.export_openapi
+          git diff --exit-code ../schemas/openapi.json
+
+  frontend-check-and-build:
+    name: Frontend Typecheck, Lint, Unit Tests & Production Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.30.3
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Install frontend dependencies
+        working-directory: web
+        run: pnpm install --frozen-lockfile
+
+      - name: TypeScript strict typecheck
+        working-directory: web
+        run: pnpm run typecheck
+
+      - name: ESLint check
+        working-directory: web
+        run: pnpm run lint
+
+      - name: Vitest unit & component tests (E06, E07, E08, E12, E14, E15, E17, E23, E24)
+        working-directory: web
+        run: pnpm run test
+
+      - name: Production Vite build
+        working-directory: web
+        run: pnpm run build
+
+  docker-compose-smoke:
+    name: Docker Compose Build, Health & Nginx SSE Smoke
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate docker-compose config
+        run: docker compose -f deploy/docker-compose.yml config -q
+
+      - name: Build and start 4 containers (db, api, worker, nginx)
+        env:
+          APP_ENV: demo
+          DEMO_MODE: "true"
+          PROVIDER_MODE: stub
+          NGINX_PORT: "8080"
+        run: |
+          cp .env.example .env
+          docker compose -f deploy/docker-compose.yml up -d --build
+          docker compose -f deploy/docker-compose.yml exec -T api alembic upgrade head
+          docker compose -f deploy/docker-compose.yml exec -T api python -m app.seeds --mode published_all
+
+      - name: Verify health probes and Nginx SSE streaming end-to-end
+        run: |
+          for i in $(seq 1 20); do
+            if curl -sf http://127.0.0.1:8080/api/v1/health/ready; then
+              echo ""
+              break
+            fi
+            sleep 2
+          done
+          curl -sf http://127.0.0.1:8080/api/v1/health/live
+          echo ""
+          curl -sf http://127.0.0.1:8080/api/v1/health/ready
+          echo ""
+          docker compose -f deploy/docker-compose.yml exec -T api python -c "
+          import os, subprocess, sys
+          "
+          NGINX_BASE_URL=http://127.0.0.1:8080 python3 -c "
+          import json, time, urllib.request, uuid
+          # Verify SPA deep link
+          with urllib.request.urlopen('http://127.0.0.1:8080/policies', timeout=10) as r:
+              assert r.status == 200 and b'id=\"root\"' in r.read()
+          # Verify SSE first event arrives before EOF
+          req = urllib.request.Request(
+              'http://127.0.0.1:8080/api/v1/consultations/stream',
+              data=json.dumps({
+                  'request_id': str(uuid.uuid4()),
+                  'turn': 1,
+                  'region': 'TEST_A',
+                  'subject': 'self',
+                  'question': '我在甲区租房，房东和我没有家庭关系，物业费我自己交，能按物业费提吗？',
+                  'facts': {},
+                  'asked_slots': [],
+                  'reply': None,
+              }).encode('utf-8'),
+              headers={'Content-Type': 'application/json', 'Accept': 'text/event-stream'},
+              method='POST',
+          )
+          t0 = time.perf_counter()
+          first_ms = None
+          saw_done = False
+          with urllib.request.urlopen(req, timeout=30) as resp:
+              assert resp.status == 200
+              assert 'text/event-stream' in resp.headers.get('Content-Type', '')
+              for raw in resp:
+                  line = raw.decode('utf-8')
+                  if line.startswith('event: ') and first_ms is None:
+                      first_ms = round((time.perf_counter() - t0) * 1000, 2)
+                  if line.strip() == 'event: done':
+                      saw_done = True
+          eof_ms = round((time.perf_counter() - t0) * 1000, 2)
+          print(f'CI_NGINX_SSE first_ms={first_ms} eof_ms={eof_ms} saw_done={saw_done}')
+          assert first_ms is not None and saw_done and first_ms < eof_ms
+          "
+
+      - name: Tear down containers
+        if: always()
+        run: docker compose -f deploy/docker-compose.yml down -v
