@@ -1,102 +1,126 @@
-# 政策通 I1 质量验收、缺陷修复与工程回归报告
+# 政策通 I1 统一质量验收、工程回归与交付报告
 
 **更新日期**：2026-12-30 · **基线**：TECH_SPEC v1.3 · **分支**：`feture/all_init`（PR #1）
-**本地测试环境**：Windows 11 + Python 3.13.14 (`uv`) + Node 22.22.1 (`pnpm`) + WSL2 Ubuntu PostgreSQL 16 + `pgvector` + Nginx 1.24
-**CI 隔离环境**：GitHub Actions `ubuntu-latest` + Python 3.12 (`uv`) + Node 22 (`pnpm`) + `pgvector/pgvector:pg17` + Docker Compose（四容器 `db / api / worker / nginx`）
-**测试模式**：`PROVIDER_MODE=stub`、`DEMO_MODE=true`（Defect #2 专项测试验证 `DEMO_MODE=false`）、固定时钟 `2030-01-10 10:00 Asia/Shanghai`（Q13 切换至 `2030-01-11`）。
+**本地验证环境**：Windows 11 + Python 3.13.14 (`uv`) + Node 22.22.1 (`pnpm`) + WSL2 Ubuntu PostgreSQL 16 + `pgvector`
+**CI 隔离环境**：GitHub Actions `ubuntu-latest` + Python 3.12 (`uv`) + Node 22 (`pnpm`) + `pgvector/pgvector:pg17` + 四容器 Docker Compose + Playwright Chromium
+**受限演示服务器环境**：独立单机 Ubuntu 24.04 LTS + Docker Engine 29.1.3 + Docker Compose 2.40.3（四容器 `db / api / worker / nginx`，Nginx 仅监听本机回环并通过 SSH 隧道受限访问，明确标识为模拟演示环境）
+**测试模式**：`PROVIDER_MODE=stub`、`DEMO_MODE=true`（专项生产隔离测试验证 `APP_ENV=production` + `DEMO_MODE=false`）、固定时钟 `2030-01-10 10:00 Asia/Shanghai`（Q13/VER02 切换至 `2030-01-11`）。
 
-> 本报告严格区分**离线模拟回归（已执行）**与**真实外部服务/目标主机验证（未执行，待条件具备后单独验收）**。
+> 本报告严格区分**离线模拟回归 / 受限演示环境实测（已执行）**与**真实付费大模型 / 海南公开原件真实评测 / 公网正式环境发布（未执行，单独列报）**。
 
 ---
 
-## 1. 独立 Code Review 发现的问题与测试先行修复记录
+## 1. 独立 Code Review 发现的缺陷与 TDD 修复汇总
 
-所有缺陷均先编写失败复现测试（`server/tests/test_code_review_defects.py`），再修复实现并跑通全量回归，未削弱任何断言，且保留 SSE 前端核心模块（`parseSse.ts` / `protocol.ts` / `streamClient.ts`）结构不变。
+所有缺陷均按“先写复现失败测试（RED）→ 修复实现 → 全量回归（GREEN）”闭环处理，未削弱任何断言，且完整保留前端 SSE 核心模块（`parseSse.ts` / `protocol.ts` / `streamClient.ts`）供后续自主深入学习。
 
-| # | 问题类别 | 涉及模块 | 发现的实质缺陷 | 修复内容 | 复现与验证测试 |
+| # | 问题类别 | 涉及模块 | 实质缺陷 | 修复内容 | 验证测试 |
 |---|---|---|---|---|---|
-| 1 | 真实模型适配器空实现 / 缺少结构修正重试 | `server/app/providers/real.py` | `RealConsultModelProvider.parse_intent_and_facts` 与 `compose_summary` 为空实现，未调用真实 `/chat/completions`；`OpenAICompatReviewProvider` 缺少第 9.1 节要求的“结构校验失败最多修正一次”逻辑。 | 完整实现 `RealConsultModelProvider` 异步 HTTP 调用、JSON 围栏清理、非编造系统约束及异常兜底；在 `OpenAICompatReviewProvider` 增加一次结构修正重试，并用 `respx` 验证 401 不重试与连续 5 次 503 触发熔断。 | `test_defect1_real_consult_provider_and_review_schema_repair_and_circuit_breaker` (**PASS**) |
-| 2 | 模拟数据污染正式配置 | `server/app/consult/templates.py`、`server/app/api/router.py`、`web/src/features/consult/ConsultPage.tsx` | `DEMO_MODE=false` 时 `/api/v1/meta` 与地区识别仍暴露虚构 `TEST_A/B/C` 模拟区；前端默认将 `demo_mode` 回退为 `true` 且默认选 `TEST_A`。 | 拆分 `PRODUCTION_REGIONS` 与 `DEMO_REGIONS`，非演示环境仅暴露真实地区编码（`460000`）；前端根据 `/api/v1/meta` 同步默认地区，仅在 `demo_mode === true` 时展示模拟横幅。 | `test_defect2_demo_mode_false_isolates_mock_regions` (**PASS**) |
-| 3 | 硬编码模拟业务规则未受审核映射约束 | `server/app/consult/service.py` | 贷款单项判断直接按 `group_id == "loan"` 触发 S1 三期阈值模板，未按第 6.4 节检查 `RuleGroup.rule_key / rule_version`，导致缺少审核映射的新版本也可能误套模拟阈值。 | 将权属、贷款、频次受控模板严格绑定至已审核 `RuleGroup.rule_key` + `rule_version == "v1"`；未映射版本自动退回纯核验条款展示与待核实清单。 | `test_defect3_unmapped_rule_group_does_not_apply_hardcoded_s1_threshold` (**PASS**) |
-| 4 | 回答后置引用与防编造校验不足 | `server/app/consult/service.py` | 组合输出缺少统一的后置校验函数，若真实模型编造热线电话、承诺获批或生成无据断言，缺乏强制拦截与降级回退。 | 新增 `verify_result_payload`：逐条核验 `citations` 与 `items` 的 `claim_id / evidence_id` 归属（剔除无据项），拦截原文未出现的电话/热线与获批承诺并回退安全摘要。 | `test_defect4_result_verifier_drops_ungrounded_items_and_blocks_fabricated_hotlines` (**PASS**) |
-| 5 | 多轮追问上限与独立 `check_evidence` 接口缺失 | `server/app/consult/service.py`、`server/app/retrieval/service.py` | 未强制执行第 6.3 节“连续三次仍不足则汇总已知与待核实项”；冲突澄清硬编码 `balance_periods`；未暴露独立的 `check_evidence` 函数，且 `expand_groups` 未复检来源核验态。 | 增加 `MAX_CLARIFY_SLOTS = 3` 追问封顶与按冲突槽位动态生成选项；在 `retrieval/service.py` 暴露 `check_evidence(...)` 并在 `expand_groups` 校验 `RevisionSource` 归属与 `Source.verification == "verified"`。 | `test_defect5_max_three_clarifications_cap_and_check_evidence_api` (**PASS**) |
-| 6 | 后台任务租约丢失覆盖写风险 | `server/app/ingest/service.py`、`server/app/retrieval/service.py`、`server/app/jobs/worker.py` | `execute_ingest_job` 与 `execute_build_index_job` 提交终态前未加锁复核 `lease_token`，超时重领后旧 Worker 晚到可能覆盖新任务状态。 | 传入 `expected_lease_token`，在任务开始与最终提交事务内 `FOR UPDATE` 复验 `state == 'running'` 且 `lease_token` 匹配，不匹配立即回滚放弃写入。 | `test_defect6_lease_loss_blocks_stale_ingest_and_build_index_commit` (**PASS**) |
-| 7 | 审核日期核验误清已就绪索引 & 即时替换旧集未退役 | `server/app/review/service.py`、`server/app/publication/service.py` | `patch_revision` 仅勾选 `validity_verified` 时也会将 `ready` 索引置为 `retired`，导致先批后核日期时发布报 `INDEX_NOT_READY`；即时替换旧版时旧活跃集未同事务退役。 | 仅在影响索引清单的字段（`summary / claims / rule_groups / source_ids`）变更时退役 `ready` 索引；发布替换时，仅当旧版当日效力不再为 `current` 时退役其活跃集（未来替换继续保留旧版至生效日前一日）。 | `test_defect7_patch_validity_verified_preserves_ready_index` (**PASS**) |
-| 8 | Docker 构建顺序与 Nginx 隐私日志隐患 | `deploy/Dockerfile.server`、`deploy/docker-compose.yml`、`deploy/nginx.conf` | `Dockerfile.server` 在 `COPY server/` 前执行 `uv pip install .` 会导致 hatchling 打包失败；`nginx.conf` 使用 `main` 日志格式会记录查询串；`compose` 强依赖 `.env` 文件存在。 | 调整 `Dockerfile.server` 先复制源码再安装；新增 `policy_tong_redacted` 日志格式仅记 `$uri` 禁记查询串与 Cookie；`compose` 将 `.env` 设为 `required: false` 并等待 `api` 健康后再启 `nginx`。 | CI `Docker Compose Build, Health & Nginx SSE Smoke` (**PASS**) |
+| 1 | 真实模型适配器空实现 / 缺结构修复重试 | `server/app/providers/real.py` | `RealConsultModelProvider` 未发起真实 `/chat/completions` 调用；`OpenAICompatReviewProvider` 缺少 1 次 JSON/Schema 修复重试。 | 完整实现异步 HTTP 调用、JSON 围栏清理、非编造约束与 1 次结构修复重试，并验证 401 不重试与连续 5 次 503 触发熔断。 | `test_defect1_*` (**PASS**) |
+| 2 | `DEMO_MODE=false` 测试地区泄露 | `server/app/consult/templates.py`、`router.py`、`ConsultPage.tsx` | 关闭演示模式时仍暴露 `TEST_A/B/C` 地区及模拟横幅。 | 拆分 `PRODUCTION_REGIONS`（`460000`）与 `DEMO_REGIONS`（`TEST_A/B/C`），前端严格依据 `/api/v1/meta` 同步。 | `test_defect2_*` (**PASS**) |
+| 3 | 硬编码业务阈值越界 | `server/app/consult/service.py` | 未检查 `RuleGroup.rule_key/rule_version` 即套用 S1 三期贷款阈值。 | 受控条件模板严格绑定已审核 `rule_key` + `rule_version == "v1"`，未映射版本回退纯条款与待核实清单。 | `test_defect3_*` (**PASS**) |
+| 4 | 合成后证据引用与防编造守卫不足 | `server/app/consult/service.py` | 缺少统一后置校验拦截编造电话、获批承诺及无依据输出项。 | 新增 `verify_result_payload`，剔除无依据项并拦截原文未出现热线及审批承诺。 | `test_defect4_*` (**PASS**) |
+| 5 | 追问上限与独立 `check_evidence` 缺失 | `server/app/consult/service.py`、`retrieval/service.py` | 未封顶 3 次追问；缺少独立 `check_evidence`；`expand_groups` 未复核来源核验态。 | 增加 `MAX_CLARIFY_SLOTS = 3` 与动态冲突槽位；暴露 `check_evidence` 并校验 `RevisionSource` + `Source.verification == "verified"`。 | `test_defect5_*` (**PASS**) |
+| 6 | Worker 租约失活覆写风险 | `ingest/service.py`、`retrieval/service.py`、`worker.py` | 租约过期重领后旧 Worker 晚到可能覆写任务终态。 | 增加 `expected_lease_token` 的 `FOR UPDATE` 前置与提交前复验守卫。 | `test_defect6_*` (**PASS**) |
+| 7 | 日期核验误退役索引 & 即时替换旧集未退役 | `review/service.py`、`publication/service.py` | 仅改 `validity_verified` 误清空 `ready` 索引；即时替换旧版未同事务退役旧活跃集。 | 仅在影响清单字段变更时退役 `ready` 索引；即时替换时同事务退役失效旧活跃集（未来替换继续保留至生效前一日）。 | `test_defect7_*` (**PASS**) |
+| 8 | `PROVIDER_MODE=real` 缺密钥静默回退 `stub` | `server/app/providers/registry.py` | 配置 `PROVIDER_MODE=real` 但未填 API Key 时静默降级为桩模型，存在生产误跑假模型风险。 | 强制校验 `DEEPSEEK_API_KEY` 与 `DASHSCOPE_API_KEY`（及双路不同 `model_id`），缺失立即抛出 `RuntimeError`，禁止静默回退。 | `test_defect8_*` (**PASS**) |
+| 9 | 生产环境防污染与弱密钥守卫不完整 | `server/app/core/config.py`、`seeds.py`、`clock.py`、`main.py`、`worker.py` | `seeds.py` 原用 `and` 守卫存在绕过漏洞；生产模式缺少 `DEMO_MODE`/`FIXED_CLOCK_ISO`/弱 `SESSION_SECRET` 启动校验。 | `seeds.py` 改为 `not demo_mode or app_env == "production"` 硬拒绝；新增 `Settings.validate_runtime_config()` 与 `effective_demo_mode`，并在 `production` 下忽略 `FIXED_CLOCK_ISO`。 | `test_defect9_*`、`test_production_mode_*` (**PASS**) |
+| 10 | 否定阈值解析误判冲突 & 既有测试弱断言 | `server/app/consult/templates.py`、`three_consultations.spec.ts`、`test_q01_q20_regression.py`、`test_e01_e22_faults.py` | “不够三期只剩两期”被误判为 `[2, 3]` 冲突；E08 Playwright 测试仅打开 `/policies` 未实际点击抽屉与按 Escape；两处后端测试使用宽泛 `pytest.raises(Exception)`。 | 区分否定比较阈值与断言期数并识别“没还完/背着房贷”；补齐 E08 窄屏抽屉真实点击与 Escape 断言；收紧后端异常断言为 `AppError` 及明确错误码。 | `NEG03`、Playwright E2E、`test_q18`、`test_e05` (**PASS**) |
 
 ---
 
-## 2. 工程质量、测试与 CI 实际运行结果
+## 2. 工程可观测性与日志脱敏
 
-### 2.1 GitHub Actions CI（隔离测试库 + 四容器 Docker 实测）
-
-- **Workflow 配置**：[`.github/workflows/ci.yml`](../.github/workflows/ci.yml)（Push 与 Pull Request 自动触发）
-- **Push 运行记录（`59400ad`）**：<https://github.com/Tshineof/policy-tong/actions/runs/52776846794> — **全部 3/3 Jobs PASS**
-- **Pull Request #1 运行记录**：<https://github.com/Tshineof/policy-tong/actions/runs/52776846981> — **全部 3/3 Jobs PASS**
-
-| CI Job | 覆盖内容 | 结果与耗时 |
-|---|---|---|
-| `Backend Lint, Typecheck & PGVector Integration Tests` | Python 3.12 + `uv --frozen`、`ruff`、`mypy`、`alembic upgrade head`（隔离 `pgvector/pgvector:pg17`）、37 项 pytest、模拟 Benchmark、OpenAPI 漂移校验 | **PASS**（1m29s / 1m40s） |
-| `Frontend Typecheck, Lint, Unit Tests & Production Build` | Node 22 + `pnpm --frozen-lockfile`、`tsc --noEmit`、`eslint`、16 项 Vitest、`vite build` | **PASS**（23s / 30s） |
-| `Docker Compose Build, Health & Nginx SSE Smoke` | `docker compose config`、四容器（`db / api / worker / nginx`）实际构建启动、`alembic` 迁移、种子初始化、`/health/live` & `/health/ready`、SPA 深链 `/policies`、容器内 Nginx SSE 首帧实测（`first_ms=33.18ms`, `eof_ms=881.73ms`, `saw_done=True`） | **PASS**（1m20s / 1m6s） |
-
-### 2.2 本地检查与端到端验证
-
-| 检查项 | 执行命令 | 实际结果 |
-|---|---|---|
-| 后端静态检查 (`ruff` + `mypy`) | `cd server && uv run ruff check app tests ..\evals && uv run mypy app` | **PASS**（0 errors，32 source files） |
-| 后端集成与回归测试 | `cd server && uv run pytest -v` | **PASS**（**37/37**，含 Q01–Q20、E01–E05/E09–E11/E15–E16/E18–E22/T11、Defect #1–#7） |
-| 前端静态检查、单测与生产构建 | `cd web && pnpm run typecheck && pnpm run lint && pnpm run test && pnpm run build` | **PASS**（**16/16** Vitest，0 errors，构建 3.84s） |
-| 三次咨询主线 Playwright E2E（Vite 代理） | `cd web && pnpm run test:e2e` | **PASS**（2/2 用例，11.7s，3 次独立 `request_id`） |
-| 三次咨询主线 Playwright E2E（本地 WSL Nginx + `dist`） | `$env:E2E_BASE_URL="http://172.22.159.174:8080"; cd web && pnpm run test:e2e` | **PASS**（2/2 用例，11.4s） |
-| 本地 WSL Nginx SSE 首帧时序实测 | `cd server && uv run python ..\evals\verify_nginx_sse.py` | **PASS**（`headers=9.06ms`，`first_event=9.19ms`，`EOF=41.33ms`，`first_before_eof=True`） |
+新增轻量级模块 `server/app/core/observability.py`（无外部重型依赖），打通全链路：
+- **`request_id` 全链路传播**：HTTP 中间件写入 `X-Request-ID` 响应头并绑定 `ContextVar`；SSE 咨询流绑定 `body.request_id`；外部模型 HTTP 请求自动透传 `X-Request-ID`；后台 Worker 绑定 `job:<job_id>`。
+- **结构化指标记录**：
+  - 检索五阶段耗时：`bm25_ms`、`dense_ms`、`rrf_ms`、`rerank_ms`、`expand_ms` 与 `degraded_reasons`。
+  - 模型调用：`provider`、`operation`、`model_id`、`latency_ms`、`prompt_tokens`、`completion_tokens`、`total_tokens`、`estimated_cost_cny`、`retries`、`breaker_state`（`closed/open/half_open`）、`degraded_reason`。
+  - Worker 任务：`worker_job_started` / `worker_job_finished` / `worker_job_failed`（含 `attempt`、`latency_ms`、`status`）。
+- **强制隐私与密钥脱敏**：日志统一经过 `sanitize_log_payload` / `redact_text`，自动屏蔽 `question` / `query` / `reply` / `password` / `api_key` / `authorization` / `cookie` / `csrf_token` 字段并正则脱敏身份证号、银行卡号、手机号、邮箱、Bearer 与 `sk-` 密钥；Nginx 采用 `policy_tong_redacted` 仅记录 `$uri`。
 
 ---
 
-## 3. 基础 Benchmark 评测结果（严格区分模拟集与真实集）
+## 3. 五阶段对照 RAG Benchmark 评测结果（严格区分模拟集与真实集）
 
 独立评测入口：[`evals/benchmark.py`](../evals/benchmark.py)（或 `.\tasks.ps1 benchmark`）
 
-### 3.1 模拟样本基线（`synthetic` — 隔离测试库 S1–S4，`PROVIDER_MODE=stub`）
+### 3.1 模拟样本五阶段对照（`i1-synthetic-ablation-v2`，`dataset_type=synthetic`，`PROVIDER_MODE=stub`）
 
-完整明细见 [`evals/benchmark_synthetic_latest.md`](./benchmark_synthetic_latest.md) 与 [`evals/benchmark_synthetic_latest.json`](./benchmark_synthetic_latest.json)。
+样本规模：**28 条**（覆盖同义改写、无关键词命中、相似政策干扰、数值边界、否定条件、例外条款、跨地区/跨版本冲突、证据缺失、提示词注入），活跃候选单元数：**30 条**（S1–S4 + 18 条配套办事指引干扰条款，确保排序充分竞争）。完整明细见 [`evals/benchmark_synthetic_latest.md`](./benchmark_synthetic_latest.md)。
 
-| 指标 | 实测结果（`dataset_type=synthetic`，样本数 N=15） |
-|---|---|
-| Recall@5 | **100.0% (12/12)** |
-| Recall@20 | **100.0% (12/12)** |
-| MRR（RRF 粗排首命中倒数排名均值） | **0.9167**（Q12/Q13 粗排第 2 位、精排提升至第 1 位） |
-| 关键证据完整率（Critical Evidence Completeness） | **100.0% (12/12)** |
-| 引用支持率（Citation Support Rate） | **100.0% (32/32)**，无依据断言数 `ungrounded=0` |
-| 预期行为符合率（`answer / clarify / insufficient`） | **100.0% (15/15)** |
-| 首事件耗时（进程内流生成） | mean `0.03ms`，P50 `0.03ms`，P95 `0.04ms` |
-| 端到端总耗时（进程内含混合检索） | mean `29.54ms`，P50 `37.11ms`，P95 `39.50ms` |
+| 对照阶段 | Recall@5 | Recall@20 | MRR | 关键证据完整率 | 阶段耗时 P50 / P95 (ms) |
+|---|---|---|---|---|---|
+| **A. BM25 词面召回** | 82.6% (19/23) | 91.3% (21/23) | 0.6476 | 78.3% (18/23) | 1.0 / 1.65 |
+| **B. 向量语义召回 (Dense)** | 91.3% (21/23) | 100.0% (23/23) | 0.9324 | 87.0% (20/23) | 1.0 / 2.0 |
+| **C. 混合召回 + RRF** | 91.3% (21/23) | 100.0% (23/23) | 0.8482 | 87.0% (20/23) | 2.0 / 3.0 |
+| **D. 混合 + RRF + 精排 (Rerank)** | **95.7% (22/23)** | Top-5 Groups | **0.9435** | 87.0% (20/23) | 13.0 / 14.65 |
+| **E. 完整流水线 (+ 条款组补全)** | **95.7% (22/23)** | Top-5 Groups | **0.9435** | **95.7% (22/23)** | 42.0 / 45.65 |
+
+- **端到端综合指标**：通过率 **96.4% (27/28)**；引用支持率 **100.0% (54/54, ungrounded=0)**；跨版本/跨地区/跨事项禁止泄露数 **0**；预期行为符合率 **100.0% (28/28)**；进程内首事件耗时 P50=`0.02ms` / P95=`0.04ms`，总耗时 P50=`52.17ms` / P95=`53.60ms`。
+- **失败与阶段救回归因**：
+  - `SYN01`、`SYN02`、`Q10`（`lexical_vocabulary_mismatch`）：BM25 未在 Top-5 命中，由向量召回与精排成功救回。
+  - `DIST01`（`semantic_recall_miss`）：纯向量未在 Top-5 命中，由 BM25 + 混合 RRF 补齐。
+  - `Q04`、`EXP01`（`distractor_crowding_recovered_by_expansion`）：精排阶段因单组代表/干扰项挤出例外条款导致证据不全，由阶段 E 条款组补全完整恢复。
+  - `Q01`（`evidence_completeness_gap`，**真实失败案例，如实保留**）：无槽位关键词的泛概览提问“甲区物业费提取主要讲什么？”在 18 条同事项配套指引干扰下，离线桩向量未能将 `ownership`/`loan`/`frequency` 全部挤进 Top-5；接入真实语义重排模型或概览核心条款加权后可进一步提升。
 
 ### 3.2 真实样本评测（`real` — R 组海南公积金公开原件模板）
 
-执行命令：`cd server && uv run python ..\evals\benchmark.py --dataset ..\evals\datasets\real_r_template.json`
-
-| 指标 | 实测结果（`dataset_type=real`，样本数 N=0） |
-|---|---|
-| 状态 | **`NO_SAMPLES`**（尚未完成 R 组原始发布机关文件人工核验与入库，禁止伪造或复用旧项目数据） |
-| Recall@5 / Recall@20 / MRR / 关键证据完整率 / 引用支持率 / 耗时 | 全部如实输出 **`N/A (0/0)`** |
+执行 `evals/benchmark.py --dataset evals/datasets/real_r_template.json`：状态 **`NO_SAMPLES`**，样本数 `0`，全部指标诚实输出 **`N/A (0/0)`**，禁止伪造或复用旧成绩。
 
 ---
 
-## 4. Q01–Q20 与 E01–E24 覆盖汇总
+## 4. 自动化测试与 GitHub Actions CI 实际结果
 
-- **Q01–Q20**（`server/tests/test_q01_q20_regression.py`）：**20/20 PASS**
-- **E01–E05、E09–E11、E15–E16、E18–E22、T11**（`server/tests/test_e01_e22_faults.py`）：**10/10 PASS**
-- **E06、E07、E08、E12、E14（与 `eventsource-parser` 逐字节对照）、E15、E17、E23、E24（200 帧回放）**（`web/tests/unit/*.test.{ts,tsx}`）：**16/16 PASS**
-- **Code Review 缺陷专项测试（Defect #1–#7）**（`server/tests/test_code_review_defects.py`）：**7/7 PASS**
+### 4.1 测试覆盖与质量审计结果
+- **后端集成、回归、并发、恢复与可观测性测试**：**45/45 PASS**
+  - `test_q01_q20_regression.py`（20/20）：Q01–Q20 业务回归
+  - `test_e01_e22_faults.py`（10/10）：E01–E22 / T11 异常与状态机测试
+  - `test_code_review_defects.py`（9/9）：Code Review Defect #1–#9 专项复现测试
+  - `test_concurrency_recovery_observability.py`（6/6）：10 并发 Worker `SKIP LOCKED` 认领、过期租约恢复与旧 Worker 围栏、失败建库零残余、并发即时替换事务一致性、`request_id` 传播/重试/Token/费用/脱敏验证、生产隔离验证
+- **前端静态检查、单测与生产构建**：`tsc --noEmit`、`eslint`、**16/16 Vitest**（E06/E07/E08/E12/E14/E15/E17/E23/E24）、`vite build` 全部通过。
+- **测试审查结论**：后端测试全部运行在真实 PostgreSQL + `pgvector` 与真实 FastAPI/LangGraph/Retrieval 管道上（仅 HTTP 外部模型调用在单测中以 `respx` 模拟响应协议，避免触发付费 API）；已修复 E08 Playwright 弱断言与两处宽泛异常捕获。
+
+### 4.2 GitHub Actions CI 运行记录（[`.github/workflows/ci.yml`](../.github/workflows/ci.yml)）
+
+| Commit | 触发方式 | CI 运行链接 | 结果 |
+|---|---|---|---|
+| `579ac81` | Push (`feture/all_init`) | <https://github.com/Tshineof/policy-tong/actions/runs/52784594047> | **3/3 Jobs PASS** |
+| `579ac81` | Pull Request #1 | <https://github.com/Tshineof/policy-tong/actions/runs/52784602094> | **3/3 Jobs PASS** |
+
+涵盖 3 个并行 Job：
+1. `Backend Lint, Typecheck & PGVector Integration Tests`：`ruff`、`mypy`、`alembic`、45 项 pytest、五阶段 Benchmark（`synthetic` + `real`）、OpenAPI 漂移校验。
+2. `Frontend Typecheck, Lint, Unit Tests & Production Build`：`tsc`、`eslint`、16 项 Vitest、`vite build`。
+3. `Docker Compose, Backup/Restore, Prod Guard & Playwright E2E`：四容器构建启动、健康检查、Nginx SSE + `X-Request-ID`、数据库备份与隔离恢复演练、生产隔离守卫校验、以及 **Playwright Chromium 核心业务 E2E（发布前/发布后/撤回后三次咨询 + E08 窄屏抽屉点击与 Escape + `/policies` 硬刷新）**。
 
 ---
 
-## 5. 尚未完成事项与外部阻塞（单独列报，不计入通过）
+## 5. 受限演示服务器部署与部署后实际验收结果
 
-| 项目 | 当前状态 | 阻塞原因与后续动作 |
+部署架构：独立目录、独立容器与独立数据卷（`db` / `api` / `worker` / `nginx`，全部配置 `restart: unless-stopped`），Nginx 仅监听本机回环 `127.0.0.1:8080`（通过 SSH 隧道受限访问），不暴露数据库、API 与 Worker 端口，使用强随机 `SESSION_SECRET`、`POSTGRES_PASSWORD` 及非默认管理员凭据。运维、备份、恢复与回滚手册见 [`deploy/DEPLOYMENT.md`](../deploy/DEPLOYMENT.md)。
+
+| 验收项 | 实际结果 | 验证摘要 |
 |---|---|---|
-| DeepSeek / 百炼真实模型 API 冒烟 | **未验证** | 未配置付费 API 密钥（`DEEPSEEK_API_KEY` / `DASHSCOPE_API_KEY`）。真实适配器已通过 `respx` HTTP 协议与熔断重试测试，接入密钥后需设 `PROVIDER_MODE=real` 执行非敏感样例探测并记录真实延迟、输出质量与账单费用。 |
-| R 组（海南公积金 3–5 份公开原件）真实评测 | **未验证** | 尚未获取并人工核对原始发布机关文件，待入库并填入 `evals/datasets/` 真实数据集后重跑 `benchmark.py`（单独报告，不与 `synthetic` 混报）。 |
-| 本机 Windows Docker Desktop 启动 | **本机受阻 / CI 已实测通过** | 本地 Windows 宿主机 `com.docker.service` 处于停止状态，未在本地桌面启动容器；已在 GitHub Actions `ubuntu-latest` CI 环境完成四容器（`db / api / worker / nginx`）实际构建、迁移、健康探针与 Nginx SSE 流式端到端实测通过。 |
-| 腾讯云目标主机实机部署 | **按要求暂不执行** | 本轮不部署到腾讯云，不开放公网访问。 |
+| 首页与前端深层路由刷新 | **PASS** | `/`、`/policies`、`/admin/login`、`/admin/reviews` 均返回 HTTP 200 与 React 挂载点 |
+| 服务健康检查与环境元数据 | **PASS** | `/health/live` ok；`/health/ready` `pgvector=true`、`cosine_probe=0.0`、`migration=20261229_0001`；`/meta` 明确标识 `demo_mode=true`、`provider_mode=stub` |
+| 管理员安全登录 | **PASS** | 默认 `admin`/`Admin123456!` 返回 401 拒绝；强随机管理员账号登录成功并签发 HttpOnly Cookie + CSRF Token |
+| 政策录入、Worker 异步解析与人工核验 | **PASS** | 上传验收测试稿 -> Worker 解析出段落 -> 管理员核验通过（`verified`） |
+| 双模型审核工作流（离线桩模型） | **PASS** | 异步 LangGraph 执行双路提取并进入 `in_review` |
+| 审批、pgvector 建库与发布 | **PASS** | 勾选效力日期、批量审批 -> Worker 构建 `ready` 向量索引 -> 发布为 `published` |
+| Nginx SSE 流式传输与原文高亮定位 | **PASS** | `Content-Type: text/event-stream`、`X-Request-ID` 透传、`first_ms=12.3ms < eof_ms=1126.68ms`、命中句精准高亮 |
+| 动态多轮追问 | **PASS** | 专项贷款追问第 1 轮返回 `clarify`（`balance_periods`），第 2 轮回复 `3` 后准确返回 `answer` |
+| 撤回与旧引用 410 拦截 | **PASS** | 撤回临时验收稿后旧引用返回 HTTP 410 `PUBLICATION_WITHDRAWN`，新咨询返回 `insufficient` |
+| 日志脱敏抽查 | **PASS** | `api` / `nginx` 容器日志中未出现任何用户查询明文标记 |
+| 数据库备份与隔离恢复实测 | **PASS** | `backup_db.sh` 生成带 SHA-256 的 `.dump`；`restore_db.sh` 恢复至独立校验库通过 `pgvector`/`alembic`/表计数核验后清理临时库 |
+| 容器重启后数据与原文持久化 | **PASS** | 四容器全量重启后 `blobs` 卷文件数（5→5）与公开政策（4 条）完整保留，容器恢复 `healthy` |
+| 宿主机端口安全复查 | **PASS** | 仅 `127.0.0.1:8080` 监听，无任何数据库/API/Worker 公网暴露 |
+
+---
+
+## 6. 尚未完成事项与真实阻塞原因（不计入通过）
+
+| 项目 | 状态 | 真实阻塞原因与后续动作 |
+|---|---|---|
+| DeepSeek / 百炼真实模型 API 联调与真实费用核算 | **未执行** | 尚未提供并授权配置 `DEEPSEEK_API_KEY` 与 `DASHSCOPE_API_KEY`；按要求禁止调用未经授权的付费 API。配置密钥并将 `PROVIDER_MODE=real` 后即可启用真实模型（缺密钥会直接报错，不会静默回退）。 |
+| R 组海南住房公积金真实公开原件入库与评测 | **未执行** | 尚未导入并人工核验真实官方政策原件，`real` 数据集为 `NO_SAMPLES`。 |
+| HTTPS 正式域名接入与公网生产模式上线 | **未执行** | 当前无已备案域名与 TLS 证书，按要求首次部署采用本机回环 + SSH 隧道受限演示环境，未开放公网访问。 |

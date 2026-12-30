@@ -7,9 +7,15 @@ set -euo pipefail
 BACKUP_DIR="${BACKUP_DIR:-./backups}"
 RETENTION_DAYS="${RETENTION_DAYS:-14}"
 COMPOSE_FILE="${COMPOSE_FILE:-deploy/docker-compose.yml}"
+ENV_FILE="${ENV_FILE:-.env}"
 USE_DOCKER="${USE_DOCKER:-auto}"
 POSTGRES_USER="${POSTGRES_USER:-policy_tong}"
 POSTGRES_DB="${POSTGRES_DB:-policy_tong}"
+
+COMPOSE_ARGS=(-f "$COMPOSE_FILE")
+if [[ -f "$ENV_FILE" ]]; then
+  COMPOSE_ARGS=(--env-file "$ENV_FILE" -f "$COMPOSE_FILE")
+fi
 
 mkdir -p "$BACKUP_DIR"
 chmod 700 "$BACKUP_DIR"
@@ -24,13 +30,13 @@ should_use_docker() {
   elif [[ "$USE_DOCKER" == "false" ]]; then
     return 1
   fi
-  command -v docker >/dev/null 2>&1 && docker compose -f "$COMPOSE_FILE" ps --status running db 2>/dev/null | grep -q "db"
+  command -v docker >/dev/null 2>&1 && docker compose "${COMPOSE_ARGS[@]}" ps --status running db 2>/dev/null | grep -q "db"
 }
 
 echo "[backup] Starting backup of database '${POSTGRES_DB}' -> ${OUT_FILE}"
 
 if should_use_docker; then
-  docker compose -f "$COMPOSE_FILE" exec -T db \
+  docker compose "${COMPOSE_ARGS[@]}" exec -T db \
     pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom --compress=6 --no-owner --no-acl \
     > "$OUT_FILE"
 else

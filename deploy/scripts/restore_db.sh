@@ -19,11 +19,17 @@ DUMP_FILE="$1"
 shift
 
 COMPOSE_FILE="${COMPOSE_FILE:-deploy/docker-compose.yml}"
+ENV_FILE="${ENV_FILE:-.env}"
 USE_DOCKER="${USE_DOCKER:-auto}"
 POSTGRES_USER="${POSTGRES_USER:-policy_tong}"
 TARGET_DB="${POSTGRES_DB:-policy_tong}"
 CONFIRM_OVERWRITE="false"
 CREATE_IF_MISSING="false"
+
+COMPOSE_ARGS=(-f "$COMPOSE_FILE")
+if [[ -f "$ENV_FILE" ]]; then
+  COMPOSE_ARGS=(--env-file "$ENV_FILE" -f "$COMPOSE_FILE")
+fi
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -72,14 +78,14 @@ should_use_docker() {
   elif [[ "$USE_DOCKER" == "false" ]]; then
     return 1
   fi
-  command -v docker >/dev/null 2>&1 && docker compose -f "$COMPOSE_FILE" ps --status running db 2>/dev/null | grep -q "db"
+  command -v docker >/dev/null 2>&1 && docker compose "${COMPOSE_ARGS[@]}" ps --status running db 2>/dev/null | grep -q "db"
 }
 
 run_psql() {
   local db_name="$1"
   local sql="$2"
   if should_use_docker; then
-    docker compose -f "$COMPOSE_FILE" exec -T db psql -U "$POSTGRES_USER" -d "$db_name" -v ON_ERROR_STOP=1 -tAc "$sql"
+    docker compose "${COMPOSE_ARGS[@]}" exec -T db psql -U "$POSTGRES_USER" -d "$db_name" -v ON_ERROR_STOP=1 -tAc "$sql"
   else
     psql -U "${PGUSER:-$POSTGRES_USER}" -d "$db_name" -v ON_ERROR_STOP=1 -tAc "$sql"
   fi
@@ -97,7 +103,7 @@ run_psql "$TARGET_DB" "CREATE EXTENSION IF NOT EXISTS vector;" >/dev/null
 
 echo "[restore] Restoring ${DUMP_FILE} into '${TARGET_DB}'..."
 if should_use_docker; then
-  docker compose -f "$COMPOSE_FILE" exec -T db \
+  docker compose "${COMPOSE_ARGS[@]}" exec -T db \
     pg_restore -U "$POSTGRES_USER" -d "$TARGET_DB" --clean --if-exists --no-owner --no-acl --single-transaction \
     < "$DUMP_FILE"
 else

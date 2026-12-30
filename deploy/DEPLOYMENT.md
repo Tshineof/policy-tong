@@ -36,26 +36,26 @@ cp .env.example .env
 chmod 600 .env
 # 按需填入强随机 SESSION_SECRET、POSTGRES_PASSWORD、PUBLIC_ORIGIN、APP_ENV、DEMO_MODE 等
 
-# 3. 构建镜像并启动数据库
-docker compose -f deploy/docker-compose.yml up -d --build db
+# 3. 构建镜像并启动数据库（务必传入 --env-file .env 读取仓库根目录配置）
+docker compose --env-file .env -f deploy/docker-compose.yml up -d --build db
 
 # 4. 执行数据库迁移
-docker compose -f deploy/docker-compose.yml run --rm api alembic upgrade head
+docker compose --env-file .env -f deploy/docker-compose.yml run --rm api alembic upgrade head
 
 # 5. 启动全部服务（均配置 restart: unless-stopped）
-docker compose -f deploy/docker-compose.yml up -d --build
+docker compose --env-file .env -f deploy/docker-compose.yml up -d --build
 
 # 6. （仅限 demo 环境）初始化管理员与演示样本（切勿在正式库执行！）
 #    注意：务必使用自定义强管理员密码，禁止使用默认密码。
-docker compose -f deploy/docker-compose.yml exec -T api \
+docker compose --env-file .env -f deploy/docker-compose.yml exec -T api \
   python -m app.seeds --mode published_all --admin-login <ADMIN_USER> --admin-password '<STRONG_PASSWORD>'
 ```
 
 ### 日常运维命令
-- 查看容器状态：`docker compose -f deploy/docker-compose.yml ps`
-- 查看结构化日志（已脱敏，不含用户原文与密钥）：`docker compose -f deploy/docker-compose.yml logs -f --tail=100 api worker nginx`
-- 停止服务（保留数据卷）：`docker compose -f deploy/docker-compose.yml stop`
-- 重启服务：`docker compose -f deploy/docker-compose.yml restart api worker nginx`
+- 查看容器状态：`docker compose --env-file .env -f deploy/docker-compose.yml ps`
+- 查看结构化日志（已脱敏，不含用户原文与密钥）：`docker compose --env-file .env -f deploy/docker-compose.yml logs -f --tail=100 api worker nginx`
+- 停止服务（保留数据卷）：`docker compose --env-file .env -f deploy/docker-compose.yml stop`
+- 重启服务：`docker compose --env-file .env -f deploy/docker-compose.yml restart api worker nginx`
 
 ---
 
