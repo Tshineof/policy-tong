@@ -1,0 +1,461 @@
+{
+  "dataset_id": "i1-synthetic-s1-s4-v1",
+  "dataset_type": "synthetic",
+  "disclaimer": "完全虚构的隔离模拟评测集（S1–S4，模拟甲/乙/丙区），仅用于程序回归与基线度量，不代表海南真实政策效果。",
+  "provider_mode": "stub",
+  "sample_size": 15,
+  "metrics": {
+    "recall_at_5": {
+      "numerator": 12,
+      "denominator": 12,
+      "rate": 1.0,
+      "display": "100.0% (12/12)"
+    },
+    "recall_at_20": {
+      "numerator": 12,
+      "denominator": 12,
+      "rate": 1.0,
+      "display": "100.0% (12/12)"
+    },
+    "mrr": 0.9167,
+    "critical_evidence_completeness": {
+      "numerator": 12,
+      "denominator": 12,
+      "rate": 1.0,
+      "display": "100.0% (12/12)"
+    },
+    "citation_support_rate": {
+      "numerator": 32,
+      "denominator": 32,
+      "rate": 1.0,
+      "display": "100.0% (32/32)"
+    },
+    "ungrounded_items": 0,
+    "kind_match_rate": {
+      "numerator": 15,
+      "denominator": 15,
+      "rate": 1.0,
+      "display": "100.0% (15/15)"
+    },
+    "latency_ms": {
+      "mean": 29.54,
+      "p50": 37.11,
+      "p95": 39.5
+    },
+    "first_event_ms": {
+      "mean": 0.03,
+      "p50": 0.03,
+      "p95": 0.04
+    }
+  },
+  "cases": [
+    {
+      "case_id": "Q01",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "ownership",
+        "loan",
+        "frequency"
+      ],
+      "retrieved_rrf_groups": [
+        "loan",
+        "frequency",
+        "channel",
+        "ownership"
+      ],
+      "recall_at_5": true,
+      "recall_at_20": true,
+      "mrr": 1.0,
+      "critical_complete": true,
+      "supported_items": 4,
+      "total_items": 4,
+      "bm25_ms": 1,
+      "dense_ms": 2,
+      "rerank_ms": 2,
+      "first_event_ms": 0.03,
+      "total_ms": 36.08,
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q02",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "ownership"
+      ],
+      "retrieved_rrf_groups": [
+        "ownership",
+        "loan",
+        "frequency",
+        "channel"
+      ],
+      "recall_at_5": true,
+      "recall_at_20": true,
+      "mrr": 1.0,
+      "critical_complete": true,
+      "supported_items": 2,
+      "total_items": 2,
+      "bm25_ms": 1,
+      "dense_ms": 1,
+      "rerank_ms": 2,
+      "first_event_ms": 0.03,
+      "total_ms": 37.59,
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q03",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "ownership"
+      ],
+      "retrieved_rrf_groups": [
+        "ownership",
+        "loan",
+        "frequency",
+        "channel"
+      ],
+      "recall_at_5": true,
+      "recall_at_20": true,
+      "mrr": 1.0,
+      "critical_complete": true,
+      "supported_items": 2,
+      "total_items": 2,
+      "bm25_ms": 1,
+      "dense_ms": 1,
+      "rerank_ms": 2,
+      "first_event_ms": 0.03,
+      "total_ms": 37.0,
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q04",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "clarify",
+      "actual_kind": "clarify",
+      "kind_ok": true,
+      "expected_groups": [
+        "loan"
+      ],
+      "retrieved_rrf_groups": [
+        "loan",
+        "channel",
+        "frequency",
+        "ownership"
+      ],
+      "recall_at_5": true,
+      "recall_at_20": true,
+      "mrr": 1.0,
+      "critical_complete": true,
+      "supported_items": 3,
+      "total_items": 3,
+      "bm25_ms": 1,
+      "dense_ms": 1,
+      "rerank_ms": 2,
+      "first_event_ms": 0.03,
+      "total_ms": 37.89,
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q05",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "loan"
+      ],
+      "retrieved_rrf_groups": [
+        "loan",
+        "ownership",
+        "frequency",
+        "channel"
+      ],
+      "recall_at_5": true,
+      "recall_at_20": true,
+      "mrr": 1.0,
+      "critical_complete": true,
+      "supported_items": 3,
+      "total_items": 3,
+      "bm25_ms": 1,
+      "dense_ms": 1,
+      "rerank_ms": 2,
+      "first_event_ms": 0.04,
+      "total_ms": 34.83,
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q06",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "loan"
+      ],
+      "retrieved_rrf_groups": [
+        "loan",
+        "ownership",
+        "frequency",
+        "channel"
+      ],
+      "recall_at_5": true,
+      "recall_at_20": true,
+      "mrr": 1.0,
+      "critical_complete": true,
+      "supported_items": 3,
+      "total_items": 3,
+      "bm25_ms": 1,
+      "dense_ms": 1,
+      "rerank_ms": 2,
+      "first_event_ms": 0.02,
+      "total_ms": 37.59,
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q07",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "frequency"
+      ],
+      "retrieved_rrf_groups": [
+        "frequency",
+        "loan",
+        "ownership",
+        "channel"
+      ],
+      "recall_at_5": true,
+      "recall_at_20": true,
+      "mrr": 1.0,
+      "critical_complete": true,
+      "supported_items": 3,
+      "total_items": 3,
+      "bm25_ms": 1,
+      "dense_ms": 1,
+      "rerank_ms": 2,
+      "first_event_ms": 0.03,
+      "total_ms": 38.02,
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q08",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "frequency"
+      ],
+      "retrieved_rrf_groups": [
+        "frequency",
+        "loan",
+        "ownership",
+        "channel"
+      ],
+      "recall_at_5": true,
+      "recall_at_20": true,
+      "mrr": 1.0,
+      "critical_complete": true,
+      "supported_items": 2,
+      "total_items": 2,
+      "bm25_ms": 1,
+      "dense_ms": 1,
+      "rerank_ms": 2,
+      "first_event_ms": 0.03,
+      "total_ms": 37.11,
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q09",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "clarify",
+      "actual_kind": "clarify",
+      "kind_ok": true,
+      "expected_groups": [],
+      "retrieved_rrf_groups": [
+        "rent_scope",
+        "loan",
+        "frequency",
+        "ownership",
+        "channel"
+      ],
+      "recall_at_5": null,
+      "recall_at_20": null,
+      "mrr": null,
+      "critical_complete": null,
+      "supported_items": 0,
+      "total_items": 0,
+      "bm25_ms": 1,
+      "dense_ms": 1,
+      "rerank_ms": 2,
+      "first_event_ms": 0.03,
+      "total_ms": 0.1,
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q10",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "rent_scope"
+      ],
+      "retrieved_rrf_groups": [
+        "rent_scope"
+      ],
+      "recall_at_5": true,
+      "recall_at_20": true,
+      "mrr": 1.0,
+      "critical_complete": true,
+      "supported_items": 1,
+      "total_items": 1,
+      "bm25_ms": 1,
+      "dense_ms": 1,
+      "rerank_ms": 1,
+      "first_event_ms": 0.03,
+      "total_ms": 14.34,
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q12",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "channel"
+      ],
+      "retrieved_rrf_groups": [
+        "frequency",
+        "channel",
+        "loan",
+        "ownership"
+      ],
+      "recall_at_5": true,
+      "recall_at_20": true,
+      "mrr": 0.5,
+      "critical_complete": true,
+      "supported_items": 1,
+      "total_items": 1,
+      "bm25_ms": 1,
+      "dense_ms": 1,
+      "rerank_ms": 2,
+      "first_event_ms": 0.03,
+      "total_ms": 37.12,
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q13",
+      "as_of": "2030-01-11T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "channel"
+      ],
+      "retrieved_rrf_groups": [
+        "frequency",
+        "channel",
+        "loan",
+        "ownership"
+      ],
+      "recall_at_5": true,
+      "recall_at_20": true,
+      "mrr": 0.5,
+      "critical_complete": true,
+      "supported_items": 1,
+      "total_items": 1,
+      "bm25_ms": 1,
+      "dense_ms": 1,
+      "rerank_ms": 2,
+      "first_event_ms": 0.04,
+      "total_ms": 37.43,
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q14",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "channel"
+      ],
+      "retrieved_rrf_groups": [
+        "channel"
+      ],
+      "recall_at_5": true,
+      "recall_at_20": true,
+      "mrr": 1.0,
+      "critical_complete": true,
+      "supported_items": 1,
+      "total_items": 1,
+      "bm25_ms": 1,
+      "dense_ms": 1,
+      "rerank_ms": 1,
+      "first_event_ms": 0.02,
+      "total_ms": 14.07,
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q15",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "insufficient",
+      "actual_kind": "insufficient",
+      "kind_ok": true,
+      "expected_groups": [],
+      "retrieved_rrf_groups": [],
+      "recall_at_5": null,
+      "recall_at_20": null,
+      "mrr": null,
+      "critical_complete": null,
+      "supported_items": 0,
+      "total_items": 0,
+      "bm25_ms": 0,
+      "dense_ms": 0,
+      "rerank_ms": 0,
+      "first_event_ms": 0.02,
+      "total_ms": 0.98,
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q20",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [],
+      "retrieved_rrf_groups": [
+        "loan",
+        "rent_scope",
+        "ownership",
+        "frequency",
+        "channel"
+      ],
+      "recall_at_5": null,
+      "recall_at_20": null,
+      "mrr": null,
+      "critical_complete": null,
+      "supported_items": 6,
+      "total_items": 6,
+      "bm25_ms": 1,
+      "dense_ms": 1,
+      "rerank_ms": 2,
+      "first_event_ms": 0.03,
+      "total_ms": 42.97,
+      "status": "PASS"
+    }
+  ],
+  "status": "PASS"
+}

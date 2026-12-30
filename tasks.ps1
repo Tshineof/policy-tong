@@ -12,7 +12,7 @@
 #>
 param(
     [Parameter(Mandatory=$true)]
-    [ValidateSet("setup", "migrate", "seed-demo", "seed-unpublished", "dev", "check", "eval-fixture", "test-e2e", "export-openapi")]
+    [ValidateSet("setup", "migrate", "seed-demo", "seed-unpublished", "dev", "check", "eval-fixture", "benchmark", "test-e2e", "export-openapi")]
     [string]$Task
 )
 
@@ -77,6 +77,12 @@ switch ($Task) {
         Write-Host "==> Running Q01-Q20 and E01-E22 fixture regression against isolated test DB..."
         Push-Location "$Root\server"
         uv run pytest -v
+        Pop-Location
+    }
+    "benchmark" {
+        Write-Host "==> Running independent RAG benchmark on synthetic I1 dataset (isolated test DB)..."
+        Push-Location "$Root\server"
+        uv run python ..\evals\benchmark.py --dataset ..\evals\datasets\synthetic_i1.json --out-json ..\evals\benchmark_synthetic_latest.json --out-md ..\evals\benchmark_synthetic_latest.md
         Pop-Location
     }
     "test-e2e" {

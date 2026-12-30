@@ -67,8 +67,13 @@ cd web; pnpm run dev
 # 静态检查（ruff / mypy / tsc / eslint）+ 前端单元测试（Vitest）+ 生产构建
 .\tasks.ps1 check
 
-# 后端 Q01–Q20 与 E01–E22 隔离数据库回归（操作 TEST_DATABASE_URL，不清空开发库）
+# 后端 Q01–Q20、E01–E22 与 Code Review 缺陷测试（隔离测试库，不清空开发库）
 .\tasks.ps1 eval-fixture
+
+# 独立可复现 RAG Benchmark（区分 synthetic 模拟集与 real 真实集）
+.\tasks.ps1 benchmark
+# 真实样本模板（无样本时如实输出 N/A，不伪造分数）
+cd server; uv run python ..\evals\benchmark.py --dataset ..\evals\datasets\real_r_template.json
 
 # 三次咨询主线 Playwright 端到端测试（需先执行 .\tasks.ps1 seed-unpublished 并启动 API/Worker/Web）
 .\tasks.ps1 seed-unpublished
