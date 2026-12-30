@@ -67,9 +67,11 @@ jobs:
         working-directory: server
         run: uv run pytest -v --tb=short
 
-      - name: Run synthetic RAG benchmark smoke check
+      - name: Run synthetic 5-stage RAG benchmark regression check
         working-directory: server
-        run: uv run python ../evals/benchmark.py --dataset ../evals/datasets/synthetic_i1.json
+        run: |
+          uv run python ../evals/benchmark.py --dataset ../evals/datasets/synthetic_i1.json --min-pass-rate 0.90
+          uv run python ../evals/benchmark.py --dataset ../evals/datasets/real_r_template.json
 
       - name: Check OpenAPI contract drift
         working-directory: server
@@ -116,31 +118,50 @@ jobs:
         working-directory: web
         run: pnpm run build
 
-  docker-compose-smoke:
-    name: Docker Compose Build, Health & Nginx SSE Smoke
+  docker-compose-and-e2e:
+    name: Docker Compose, Backup/Restore, Prod Guard & Playwright E2E
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Validate docker-compose config
-        run: docker compose -f deploy/docker-compose.yml config -q
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.30.3
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Validate docker-compose config & shell scripts
+        run: |
+          docker compose -f deploy/docker-compose.yml config -q
+          bash -n deploy/scripts/backup_db.sh
+          bash -n deploy/scripts/restore_db.sh
 
       - name: Build and start 4 containers (db, api, worker, nginx)
-        env:
-          APP_ENV: demo
-          DEMO_MODE: "true"
-          PROVIDER_MODE: stub
-          NGINX_PORT: "8080"
         run: |
           cp .env.example .env
+          {
+            echo "APP_ENV=demo"
+            echo "DEMO_MODE=true"
+            echo "PROVIDER_MODE=stub"
+            echo "PUBLIC_ORIGIN=http://127.0.0.1:8080"
+            echo "NGINX_BIND_HOST=127.0.0.1"
+            echo "NGINX_PORT=8080"
+            echo "SESSION_SECRET=ci-docker-e2e-session-secret-at-least-32-bytes"
+          } >> .env
           docker compose -f deploy/docker-compose.yml up -d --build
           docker compose -f deploy/docker-compose.yml exec -T api alembic upgrade head
           docker compose -f deploy/docker-compose.yml exec -T api python -m app.seeds --mode published_all
 
-      - name: Verify health probes and Nginx SSE streaming end-to-end
+      - name: Verify health probes, Nginx SSE streaming & request_id header
         run: |
-          for i in $(seq 1 20); do
+          for i in $(seq 1 25); do
             if curl -sf http://127.0.0.1:8080/api/v1/health/ready; then
               echo ""
               break
@@ -151,19 +172,17 @@ jobs:
           echo ""
           curl -sf http://127.0.0.1:8080/api/v1/health/ready
           echo ""
-          docker compose -f deploy/docker-compose.yml exec -T api python -c "
-          import os, subprocess, sys
-          "
           NGINX_BASE_URL=http://127.0.0.1:8080 python3 -c "
           import json, time, urllib.request, uuid
           # Verify SPA deep link
           with urllib.request.urlopen('http://127.0.0.1:8080/policies', timeout=10) as r:
               assert r.status == 200 and b'id=\"root\"' in r.read()
-          # Verify SSE first event arrives before EOF
+          # Verify SSE first event arrives before EOF & X-Request-ID propagates
+          rid = str(uuid.uuid4())
           req = urllib.request.Request(
               'http://127.0.0.1:8080/api/v1/consultations/stream',
               data=json.dumps({
-                  'request_id': str(uuid.uuid4()),
+                  'request_id': rid,
                   'turn': 1,
                   'region': 'TEST_A',
                   'subject': 'self',
@@ -180,6 +199,7 @@ jobs:
           saw_done = False
           with urllib.request.urlopen(req, timeout=30) as resp:
               assert resp.status == 200
+              assert resp.headers.get('X-Request-ID') == rid
               assert 'text/event-stream' in resp.headers.get('Content-Type', '')
               for raw in resp:
                   line = raw.decode('utf-8')
@@ -188,9 +208,46 @@ jobs:
                   if line.strip() == 'event: done':
                       saw_done = True
           eof_ms = round((time.perf_counter() - t0) * 1000, 2)
-          print(f'CI_NGINX_SSE first_ms={first_ms} eof_ms={eof_ms} saw_done={saw_done}')
+          print(f'CI_NGINX_SSE first_ms={first_ms} eof_ms={eof_ms} saw_done={saw_done} rid={rid}')
           assert first_ms is not None and saw_done and first_ms < eof_ms
           "
+
+      - name: Verify database backup & isolated restore scripts
+        run: |
+          chmod +x deploy/scripts/backup_db.sh deploy/scripts/restore_db.sh
+          BACKUP_DIR=/tmp/pt-ci-backups ./deploy/scripts/backup_db.sh
+          DUMP_FILE="$(ls -1 /tmp/pt-ci-backups/policy_tong_*.dump | head -n 1)"
+          ./deploy/scripts/restore_db.sh "$DUMP_FILE" --target-db policy_tong_restore_check
+
+      - name: Verify production guard refuses mock seeds & hides demo regions
+        run: |
+          docker compose -f deploy/docker-compose.yml exec -T \
+            -e APP_ENV=production -e DEMO_MODE=false -e FIXED_CLOCK_ISO= \
+            -e SESSION_SECRET=prod-ci-verification-secret-at-least-32-chars \
+            api python -c "
+          from app.core.config import get_settings
+          from app.consult.templates import get_available_regions
+          from app.seeds import assert_seeding_allowed
+          get_settings.cache_clear()
+          s = get_settings()
+          s.validate_runtime_config()
+          assert s.effective_demo_mode is False
+          assert [r['code'] for r in get_available_regions(demo_mode=s.effective_demo_mode)] == ['460000']
+          try:
+              assert_seeding_allowed(s)
+              raise AssertionError('Expected RuntimeError for seeding in production')
+          except RuntimeError:
+              pass
+          print('PROD_GUARD_OK')
+          "
+
+      - name: Re-seed unpublished_s1 and run Playwright Core Business E2E (3 consultations + E08)
+        run: |
+          docker compose -f deploy/docker-compose.yml exec -T api python -m app.seeds --mode unpublished_s1
+          cd web
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+          E2E_BASE_URL=http://127.0.0.1:8080 PW_CHANNEL="" pnpm run test:e2e
 
       - name: Tear down containers
         if: always()

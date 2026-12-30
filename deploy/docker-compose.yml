@@ -70,7 +70,7 @@ services:
       api:
         condition: service_healthy
     ports:
-      - "${NGINX_PORT:-8080}:80"
+      - "${NGINX_BIND_HOST:-127.0.0.1}:${NGINX_PORT:-8080}:80"
     networks:
       - internal
 

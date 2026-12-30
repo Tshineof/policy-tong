@@ -109,6 +109,25 @@ test.describe('Section 0 Three-Consultation Mainline & E08/E13 E2E', () => {
       '甲区物业费事项仅受理家庭名下的甲区自住住房，家庭包括本人及配偶。',
     );
 
+    // ==================== E08: NARROW SCREEN (<1060px) DRAWER CLICK + ESCAPE ====================
+    const narrowPage = await context.newPage();
+    await narrowPage.setViewportSize({ width: 900, height: 800 });
+    await narrowPage.goto('/');
+    await narrowPage.getByTestId('region-select').selectOption('TEST_A');
+    await narrowPage.getByTestId('consult-input').fill(Q02);
+    await narrowPage.getByTestId('consult-send-btn').click();
+    await expect(narrowPage.getByTestId('answer-card-answer')).toBeVisible({ timeout: 20_000 });
+    // Narrow screen must NOT auto-open drawer before explicit citation click
+    await expect(narrowPage.getByTestId('evidence-drawer')).toHaveCount(0);
+    await narrowPage.getByTestId('citation-chip-1').click();
+    await expect(narrowPage.getByTestId('evidence-drawer')).toBeVisible({ timeout: 15_000 });
+    await expect(narrowPage.getByTestId('evidence-highlight')).toContainText(
+      '甲区物业费事项仅受理家庭名下的甲区自住住房，家庭包括本人及配偶。',
+    );
+    await narrowPage.keyboard.press('Escape');
+    await expect(narrowPage.getByTestId('evidence-drawer')).toHaveCount(0);
+    await narrowPage.close();
+
     // ==================== ADMIN WITHDRAWS S1 ====================
     await adminPage.getByTestId('input-withdraw-reason').fill('演练撤回测试：发现旧版口径待核实');
     await adminPage.getByTestId('btn-withdraw-revision').click();
@@ -135,7 +154,7 @@ test.describe('Section 0 Three-Consultation Mainline & E08/E13 E2E', () => {
     await adminPage.close();
   });
 
-  test('E08: Narrow screen (<1060px) drawer opens on click and closes on Escape', async ({
+  test('SPA deep-link /policies loads and survives hard reload', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 900, height: 800 });
