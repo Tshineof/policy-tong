@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.winloop import run_async
 from app.db.session import get_session_factory
 
@@ -14,12 +14,19 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 
+def assert_seeding_allowed(settings: Settings) -> None:
+    """Strictly refuse seeding synthetic S1-S4 fixtures whenever DEMO_MODE is off or APP_ENV=production."""
+    if not settings.demo_mode or settings.app_env.lower() == "production":
+        raise RuntimeError(
+            "Refusing to seed synthetic mock fixtures: requires DEMO_MODE=true and APP_ENV!=production."
+        )
+
+
 async def _run(mode: str, login: str, password: str) -> None:
     from tests.fixtures.mock_corpus import seed_mock_environment
 
     settings = get_settings()
-    if not settings.demo_mode and settings.app_env == "production":
-        raise RuntimeError("Refusing to seed synthetic mock fixtures into production environment.")
+    assert_seeding_allowed(settings)
     factory = get_session_factory()
     async with factory() as db:
         res = await seed_mock_environment(

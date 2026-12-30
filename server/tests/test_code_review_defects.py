@@ -479,3 +479,78 @@ async def test_defect7_patch_validity_verified_preserves_ready_index(
         json={"confirm": True},
     )
     assert pub_resp.status_code == 200, pub_resp.text
+
+
+@pytest.mark.asyncio
+async def test_defect8_real_provider_mode_without_keys_refuses_silent_stub_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """When PROVIDER_MODE=real and API keys are missing, registry MUST raise loudly
+    instead of silently falling back to stub providers.
+    """
+    from app.providers.registry import get_provider_bundle, set_provider_bundle_override
+
+    set_provider_bundle_override(None)
+    monkeypatch.setenv("PROVIDER_MODE", "real")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "")
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "")
+    get_settings.cache_clear()
+    try:
+        with pytest.raises(RuntimeError, match="PROVIDER_MODE=real"):
+            get_provider_bundle()
+    finally:
+        monkeypatch.delenv("PROVIDER_MODE", raising=False)
+        monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+        monkeypatch.delenv("DASHSCOPE_API_KEY", raising=False)
+        get_settings.cache_clear()
+
+
+@pytest.mark.asyncio
+async def test_defect9_production_guards_block_seeds_and_demo_mode_and_weak_secret(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Production environment must refuse synthetic seeding, reject weak default secrets,
+    never expose demo regions, and never apply synthetic rules.
+    """
+    from app.seeds import assert_seeding_allowed
+
+    # 1. DEMO_MODE=false even outside production must refuse synthetic seeding
+    monkeypatch.setenv("APP_ENV", "staging")
+    monkeypatch.setenv("DEMO_MODE", "false")
+    get_settings.cache_clear()
+    with pytest.raises(RuntimeError, match="synthetic"):
+        assert_seeding_allowed(get_settings())
+
+    # 2. APP_ENV=production even with DEMO_MODE=true must refuse synthetic seeding & fail runtime validation
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("DEMO_MODE", "true")
+    monkeypatch.setenv("FIXED_CLOCK_ISO", "")
+    monkeypatch.setenv("SESSION_SECRET", "dev-insecure-change-me-32-bytes-minimum")
+    get_settings.cache_clear()
+    with pytest.raises(RuntimeError, match="synthetic"):
+        assert_seeding_allowed(get_settings())
+    with pytest.raises(ValueError, match="DEMO_MODE"):
+        get_settings().validate_runtime_config()
+
+    # 3. APP_ENV=production + DEMO_MODE=false + weak secret -> rejected by validate_runtime_config
+    monkeypatch.setenv("DEMO_MODE", "false")
+    get_settings.cache_clear()
+    with pytest.raises(ValueError, match="SESSION_SECRET"):
+        get_settings().validate_runtime_config()
+
+    # 4. APP_ENV=production + DEMO_MODE=false + strong secret -> /api/v1/meta hides demo regions
+    monkeypatch.setenv("SESSION_SECRET", "a-strong-random-production-secret-at-least-32-chars")
+    monkeypatch.setenv("PROVIDER_MODE", "stub")
+    get_settings.cache_clear()
+    try:
+        get_settings().validate_runtime_config()
+        meta = (await client.get("/api/v1/meta")).json()
+        assert meta["demo_mode"] is False
+        assert meta["demo_banner_text"] == ""
+        region_codes = {r["code"] for r in meta["regions"]}
+        assert region_codes == {"460000"}
+    finally:
+        for k in ("APP_ENV", "DEMO_MODE", "FIXED_CLOCK_ISO", "SESSION_SECRET", "PROVIDER_MODE"):
+            monkeypatch.delenv(k, raising=False)
+        get_settings.cache_clear()

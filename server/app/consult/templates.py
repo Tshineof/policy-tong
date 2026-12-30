@@ -180,24 +180,36 @@ def parse_natural_facts_from_text(text: str) -> tuple[dict[str, Any], bool, list
         )
     ):
         extracted["has_loan"] = False
-    elif any(k in text for k in ("还有专项贷款", "有专项贷款", "有贷款", "未结清", "还有贷款")):
+    elif any(
+        k in text
+        for k in ("还有专项贷款", "有专项贷款", "有贷款", "未结清", "还有贷款", "没还完", "未还完", "背着房贷", "还着房贷")
+    ):
         extracted["has_loan"] = True
 
-    # Balance periods (check for contradictory numbers in same utterance, e.g. "够三期又说只够两期")
-    found_periods: set[int] = set()
-    for match in re.finditer(r"(\d+|一|二|两|三|四|五|六)\s*期", text):
-        raw = match.group(1)
-        cn_map = {"一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6}
+    # Balance periods: distinguish negated threshold comparisons ("不够三期只剩两期") from genuine contradictions ("够三期又好像只够两期")
+    cn_map = {"一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6}
+    asserted_periods: set[int] = set()
+    negated_thresholds: set[int] = set()
+    for match in re.finditer(r"(不够|不足|少于|低于|不到)?\s*(\d+|一|二|两|三|四|五|六)\s*期", text):
+        neg_prefix = match.group(1)
+        raw = match.group(2)
         val = int(raw) if raw.isdigit() else cn_map.get(raw)
-        if val is not None:
-            found_periods.add(val)
+        if val is None:
+            continue
+        if neg_prefix:
+            negated_thresholds.add(val)
+        else:
+            asserted_periods.add(val)
 
-    if len(found_periods) > 1:
+    if len(asserted_periods) > 1:
         conflicts.append(
-            f"您在同一轮中同时提到了不同的可偿还期数（{sorted(found_periods)} 期），请确认提取后家庭余额实际可偿还的期数。"
+            f"您在同一轮中同时提到了不同的可偿还期数（{sorted(asserted_periods)} 期），请确认提取后家庭余额实际可偿还的期数。"
         )
-    elif len(found_periods) == 1:
-        extracted["balance_periods"] = next(iter(found_periods))
+    elif len(asserted_periods) == 1:
+        extracted["balance_periods"] = next(iter(asserted_periods))
+    elif len(negated_thresholds) == 1:
+        # e.g., "不足三期" without exact count -> strictly below threshold
+        extracted["balance_periods"] = max(0, next(iter(negated_thresholds)) - 1)
 
     # Frequency / count
     if any(k in text for k in ("两套", "2套")) and any(k in text for k in ("同时提", "一起提", "都提")):

@@ -78,10 +78,46 @@ class Settings(BaseSettings):
         return {h.strip().lower() for h in self.source_allowlist.split(",") if h.strip()}
 
     @property
+    def effective_demo_mode(self) -> bool:
+        """Production environment can never operate in demo mode."""
+        return bool(self.demo_mode and self.app_env.lower() != "production")
+
+    @property
     def blob_dir(self) -> Path:
         p = Path(self.blob_root).resolve()
         p.mkdir(parents=True, exist_ok=True)
         return p
+
+    def validate_runtime_config(self) -> None:
+        """Fail fast on dangerous production or provider misconfigurations."""
+        insecure_secrets = {
+            "dev-insecure-change-me-32-bytes-minimum",
+            "replace-with-32-byte-random-secret",
+            "",
+        }
+        if self.app_env.lower() == "production":
+            if self.demo_mode:
+                raise ValueError(
+                    "Invalid production configuration: DEMO_MODE must be false when APP_ENV=production."
+                )
+            if self.fixed_clock_iso:
+                raise ValueError(
+                    "Invalid production configuration: FIXED_CLOCK_ISO must be unset when APP_ENV=production."
+                )
+            if self.session_secret.strip() in insecure_secrets or len(self.session_secret.strip()) < 32:
+                raise ValueError(
+                    "Invalid production configuration: SESSION_SECRET must be a random string of at least 32 characters."
+                )
+        if self.provider_mode == "real":
+            missing = []
+            if not self.deepseek_api_key.strip():
+                missing.append("DEEPSEEK_API_KEY")
+            if not self.dashscope_api_key.strip():
+                missing.append("DASHSCOPE_API_KEY")
+            if missing:
+                raise ValueError(
+                    f"Invalid provider configuration: PROVIDER_MODE=real requires {', '.join(missing)}."
+                )
 
 
 @lru_cache

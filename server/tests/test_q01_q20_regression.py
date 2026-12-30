@@ -18,6 +18,7 @@ from tests.fixtures.mock_corpus import (
 
 from app.consult.service import set_before_final_check_hook
 from app.core.clock import set_clock_override
+from app.core.errors import AppError
 from app.db.models import Claim, ClaimEvidence, Evidence, Revision, RuleGroup, Segment, Source
 from app.publication.service import (
     compute_claim_content_hash,
@@ -371,7 +372,7 @@ async def test_q18_conflicting_clause_blocks_publish_and_consult_degrades(
     )
 
     # Verify conflicting revision cannot be published (REVIEW_INCOMPLETE)
-    with pytest.raises(Exception) as exc_info:
+    with pytest.raises(AppError) as exc_info:
         rev_fresh = await db.get(Revision, rev.id)
         assert rev_fresh is not None
         await publish_revision(
@@ -381,7 +382,8 @@ async def test_q18_conflicting_clause_blocks_publish_and_consult_degrades(
             operator_id=admin_id,
             confirm=True,
         )
-    assert getattr(exc_info.value, "status_code", None) == 409
+    assert exc_info.value.status_code == 409
+    assert exc_info.value.code == "REVIEW_INCOMPLETE"
 
     # 2. Inject conflicting approved claim into S1 active revision & verify consult degrades to insufficient
     s1_rev_id = seeded_all["docs"]["S1"]["revision_id"]

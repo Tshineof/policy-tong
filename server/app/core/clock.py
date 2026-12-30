@@ -26,7 +26,7 @@ def utc_now() -> datetime:
     if _override_now is not None:
         return _override_now
     settings = get_settings()
-    if settings.fixed_clock_iso:
+    if settings.fixed_clock_iso and settings.app_env.lower() != "production":
         parsed = datetime.fromisoformat(settings.fixed_clock_iso.replace("Z", "+00:00"))
         if parsed.tzinfo is None:
             return parsed.replace(tzinfo=UTC)

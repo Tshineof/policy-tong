@@ -15,6 +15,7 @@ from reportlab.pdfgen import canvas
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.errors import AppError
 from app.db.models import (
     Evidence,
     Job,
@@ -492,9 +493,15 @@ async def test_e05_authz_draft_isolation_and_ssrf_guardrails(
         "https://evil.example.com/policy.html",
         "https://gjj.hainan.gov.cn:8443/non-standard-port",
     ):
-        with pytest.raises(Exception) as exc:
+        with pytest.raises(AppError) as exc:
             validate_origin_url(bad_url)
-        assert getattr(exc.value, "status_code", None) in (400, 403)
+        assert exc.value.status_code in (400, 403)
+        assert exc.value.code in (
+            "URL_SCHEME_FORBIDDEN",
+            "SOURCE_HOST_NOT_ALLOWED",
+            "URL_PORT_FORBIDDEN",
+            "SSRF_BLOCKED",
+        )
 
     # Ambiguous repeated quote in segment returns None (never guesses first occurrence - E06)
     assert locate_quote_in_segment("相同句子。相同句子。", "相同句子。") is None

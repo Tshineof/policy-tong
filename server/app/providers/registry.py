@@ -45,14 +45,22 @@ def get_provider_bundle() -> ProviderBundle:
         return _override_bundle
 
     settings = get_settings()
-    if (
-        settings.provider_mode == "real"
-        and settings.deepseek_api_key
-        and settings.dashscope_api_key
-    ):
-        assert settings.deepseek_model != settings.qwen_review_model, (
-            "Dual-review branches must use distinct model_id values"
-        )
+    if settings.provider_mode == "real":
+        missing: list[str] = []
+        if not settings.deepseek_api_key.strip():
+            missing.append("DEEPSEEK_API_KEY")
+        if not settings.dashscope_api_key.strip():
+            missing.append("DASHSCOPE_API_KEY")
+        if missing:
+            raise RuntimeError(
+                f"PROVIDER_MODE=real requires non-empty {', '.join(missing)}; "
+                "refusing silent fallback to stub providers."
+            )
+        if settings.deepseek_model == settings.qwen_review_model:
+            raise ValueError(
+                "Dual-review branches must use distinct model_id values "
+                f"(both are '{settings.deepseek_model}')."
+            )
         return ProviderBundle(
             review_a=OpenAICompatReviewProvider(
                 base_url=settings.deepseek_base_url,
