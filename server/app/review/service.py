@@ -234,10 +234,14 @@ async def patch_revision(
     requires_reanalyze = False
     requires_reindex = False
 
-    for field in ("summary", "issued_on", "valid_from", "valid_until_exclusive", "validity_verified", "date_notes", "repealed_on"):
+    # Only retire ready retrieval sets when index-affecting content changes;
+    # toggling validity_verified or date metadata does NOT invalidate RetrievalUnits!
+    for field in ("issued_on", "valid_from", "valid_until_exclusive", "validity_verified", "date_notes", "repealed_on"):
         if field in updates:
             setattr(rev, field, updates[field])
-            requires_reindex = True
+    if "summary" in updates:
+        rev.summary = updates["summary"]
+        requires_reindex = True
 
     if "coverage_gaps" in updates and updates["coverage_gaps"] is not None:
         rev.coverage_gaps = updates["coverage_gaps"]

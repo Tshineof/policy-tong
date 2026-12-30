@@ -360,6 +360,7 @@ async def publish_revision(
     )
     other_published = list(other_pub_res.scalars().all())
 
+    today = shanghai_today()
     for other in other_published:
         if prev_target_id is not None and other.id == prev_target_id:
             # Replacing previous revision: if new rev has valid_from in the future,
@@ -376,8 +377,20 @@ async def publish_revision(
                 other.lock_version += 1
             else:
                 other.superseded_by = revision.id
-                other.valid_until_exclusive = shanghai_today()
+                other.valid_until_exclusive = today
                 other.lock_version += 1
+            # Retire previous revision's active retrieval set ONLY if it is no longer current today
+            if derive_business_effect(other, today) != "current":
+                prev_sets = (
+                    await db.execute(
+                        select(RetrievalSet).where(
+                            RetrievalSet.revision_id == other.id,
+                            RetrievalSet.state == "active",
+                        )
+                    )
+                ).scalars().all()
+                for pset in prev_sets:
+                    pset.state = "retired"
         else:
             if _ranges_overlap(
                 other.valid_from,

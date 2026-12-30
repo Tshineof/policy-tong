@@ -4,25 +4,47 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-# Controlled region aliases (no unverified city expansion)
-REGION_ALIASES: dict[str, str] = {
+# Controlled region definitions: strictly separate production vs isolated demo/test regions
+PRODUCTION_REGIONS: dict[str, str] = {
+    "460000": "海南省",
+}
+
+DEMO_REGIONS: dict[str, str] = {
+    "TEST_A": "模拟甲区",
+    "TEST_B": "模拟乙区",
+    "TEST_C": "模拟丙区",
+}
+
+REGION_LABELS: dict[str, str] = {
+    **DEMO_REGIONS,
+    **PRODUCTION_REGIONS,
+}
+
+PRODUCTION_REGION_ALIASES: dict[str, str] = {
+    "海南": "460000",
+    "海南省": "460000",
+    "460000": "460000",
+}
+
+DEMO_REGION_ALIASES: dict[str, str] = {
     "甲区": "TEST_A",
     "test_a": "TEST_A",
     "乙区": "TEST_B",
     "test_b": "TEST_B",
     "丙区": "TEST_C",
     "test_c": "TEST_C",
-    "海南": "460000",
-    "海南省": "460000",
-    "460000": "460000",
 }
 
-REGION_LABELS: dict[str, str] = {
-    "TEST_A": "模拟甲区",
-    "TEST_B": "模拟乙区",
-    "TEST_C": "模拟丙区",
-    "460000": "海南省",
+REGION_ALIASES: dict[str, str] = {
+    **DEMO_REGION_ALIASES,
+    **PRODUCTION_REGION_ALIASES,
 }
+
+
+def get_available_regions(*, demo_mode: bool) -> list[dict[str, str]]:
+    """Never expose synthetic TEST_A/B/C regions when DEMO_MODE=false."""
+    source = REGION_LABELS if demo_mode else PRODUCTION_REGIONS
+    return [{"code": k, "label": v} for k, v in source.items()]
 
 MATTER_LABELS: dict[str, str] = {
     "property_fee": "支付物业费提取",
@@ -63,9 +85,10 @@ def detect_pii_violation(text: str) -> str | None:
     return None
 
 
-def detect_region_from_text(text: str, default_region: str) -> str:
+def detect_region_from_text(text: str, default_region: str, *, demo_mode: bool = True) -> str:
     lowered = text.lower()
-    for alias, code in REGION_ALIASES.items():
+    aliases = REGION_ALIASES if demo_mode else PRODUCTION_REGION_ALIASES
+    for alias, code in aliases.items():
         if alias in lowered:
             return code
     return default_region

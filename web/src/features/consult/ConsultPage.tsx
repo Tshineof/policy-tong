@@ -68,6 +68,15 @@ export function ConsultPage() {
     staleTime: 60_000,
   });
 
+  // Sync selected region with /api/v1/meta so non-demo environments never stay stuck on TEST_A
+  useEffect(() => {
+    const regions = metaQuery.data?.regions;
+    if (!regions || regions.length === 0) return;
+    if (!regions.some((r) => r.code === state.region) && regions[0]) {
+      setRegion(regions[0].code);
+    }
+  }, [metaQuery.data, state.region, setRegion]);
+
   const isStreaming = state.status === 'submitting' || state.status === 'streaming';
 
   const handleSubmit = (e: FormEvent) => {
@@ -340,9 +349,9 @@ export function ConsultPage() {
               ))}
             </select>
 
-            {(metaQuery.data?.demo_mode ?? true) && (
+            {metaQuery.data?.demo_mode === true && (
               <span className={styles.demoBadge} data-testid="demo-banner">
-                模拟测试 · 基准日 {metaQuery.data?.as_of_date ?? '2030-01-10'}
+                模拟测试 · 基准日 {metaQuery.data.as_of_date}
               </span>
             )}
           </div>

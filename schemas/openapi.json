@@ -1699,10 +1699,8 @@
           "200": {
             "description": "Successful Response",
             "content": {
-              "text/event-stream": {
-                "schema": {
-                  "type": "string"
-                }
+              "application/json": {
+                "schema": {}
               }
             }
           },

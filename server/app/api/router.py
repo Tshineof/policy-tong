@@ -47,7 +47,7 @@ from app.auth.service import (
     verify_origin,
 )
 from app.consult.service import register_consultation_attempt, stream_consultation
-from app.consult.templates import MATTER_LABELS, REGION_LABELS
+from app.consult.templates import MATTER_LABELS, get_available_regions
 from app.core.clock import shanghai_today, utc_now
 from app.core.config import get_settings
 from app.core.errors import AppError
@@ -154,10 +154,10 @@ async def get_meta() -> dict[str, Any]:
     settings = get_settings()
     return {
         "demo_mode": settings.demo_mode,
-        "demo_banner_text": settings.demo_banner_text,
+        "demo_banner_text": settings.demo_banner_text if settings.demo_mode else "",
         "provider_mode": settings.provider_mode,
         "as_of_date": shanghai_today().isoformat(),
-        "regions": [{"code": k, "label": v} for k, v in REGION_LABELS.items()],
+        "regions": get_available_regions(demo_mode=settings.demo_mode),
         "matters": [{"code": k, "label": v} for k, v in MATTER_LABELS.items()],
     }
 

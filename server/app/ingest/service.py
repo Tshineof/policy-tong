@@ -530,10 +530,33 @@ async def create_source_from_upload_or_url(
     )
 
 
-async def execute_ingest_job(db: AsyncSession, job: Job) -> None:
-    """Worker execution for ingest_source: fetch (if url) -> parse -> save segments."""
+async def execute_ingest_job(
+    db: AsyncSession,
+    job: Job,
+    *,
+    expected_lease_token: uuid.UUID | None = None,
+) -> None:
+    """Worker execution for ingest_source: fetch (if url) -> parse -> save segments.
+    Verifies lease ownership before and after IO so a stale worker never overwrites state.
+    """
     assert job.source_id is not None
-    source = await db.get(Source, job.source_id)
+    job_id = job.id
+    source_id = job.source_id
+
+    if expected_lease_token is not None:
+        fresh_check = (
+            await db.execute(select(Job).where(Job.id == job_id).with_for_update())
+        ).scalar_one_or_none()
+        if (
+            fresh_check is None
+            or fresh_check.state != "running"
+            or fresh_check.lease_token != expected_lease_token
+        ):
+            await db.rollback()
+            return
+        job = fresh_check
+
+    source = await db.get(Source, source_id)
     if source is None:
         job.state = "failed"
         job.last_error = "Source record missing"
@@ -547,11 +570,21 @@ async def execute_ingest_job(db: AsyncSession, job: Job) -> None:
         try:
             data, media_type = await fetch_remote_url(str(payload["url"]))
         except AppError as err:
+            if expected_lease_token is not None:
+                locked = (
+                    await db.execute(select(Job).where(Job.id == job_id).with_for_update())
+                ).scalar_one_or_none()
+                if locked is None or locked.lease_token != expected_lease_token:
+                    await db.rollback()
+                    return
+                job = locked
             source.verification = "needs_source"
             source.parser_status = "failed"
             source.notes = err.message
             job.state = "needs_source"
             job.last_error = err.message
+            job.lease_until = None
+            job.lease_token = None
             await db.commit()
             return
 
@@ -574,12 +607,29 @@ async def execute_ingest_job(db: AsyncSession, job: Job) -> None:
     job.stage = "parse"
     await db.commit()
     parsed = parse_source_bytes(source.media_type, data)
+
+    # Re-verify lease before writing segments & final job state
+    if expected_lease_token is not None:
+        locked = (
+            await db.execute(select(Job).where(Job.id == job_id).with_for_update())
+        ).scalar_one_or_none()
+        if (
+            locked is None
+            or locked.state != "running"
+            or locked.lease_token != expected_lease_token
+        ):
+            await db.rollback()
+            return
+        job = locked
+
     if not parsed.ok:
         source.verification = "needs_source"
         source.parser_status = "failed"
         source.notes = parsed.error_reason
         job.state = "needs_source"
         job.last_error = parsed.error_reason
+        job.lease_until = None
+        job.lease_token = None
         await db.commit()
         return
 
@@ -609,6 +659,8 @@ async def execute_ingest_job(db: AsyncSession, job: Job) -> None:
     job.state = "succeeded"
     job.stage = "completed"
     job.last_error = None
+    job.lease_until = None
+    job.lease_token = None
     await db.commit()
 
 

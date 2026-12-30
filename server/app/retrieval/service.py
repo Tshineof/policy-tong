@@ -27,7 +27,9 @@ from app.db.models import (
     RetrievalSet,
     RetrievalUnit,
     Revision,
+    RevisionSource,
     RuleGroup,
+    Segment,
 )
 from app.providers.base import EmbeddingProvider, RerankProvider
 from app.providers.registry import get_provider_bundle
@@ -257,19 +259,53 @@ async def build_retrieval_set_for_revision(
     return rset
 
 
-async def execute_build_index_job(db: AsyncSession, job: Job) -> None:
+async def execute_build_index_job(
+    db: AsyncSession,
+    job: Job,
+    *,
+    expected_lease_token: uuid.UUID | None = None,
+) -> None:
     assert job.revision_id is not None
-    rset = await build_retrieval_set_for_revision(db, revision_id=job.revision_id)
+    job_id = job.id
+    revision_id = job.revision_id
+
+    if expected_lease_token is not None:
+        fresh_check = (
+            await db.execute(select(Job).where(Job.id == job_id).with_for_update())
+        ).scalar_one_or_none()
+        if (
+            fresh_check is None
+            or fresh_check.state != "running"
+            or fresh_check.lease_token != expected_lease_token
+        ):
+            await db.rollback()
+            return
+
+    rset = await build_retrieval_set_for_revision(db, revision_id=revision_id)
+
+    # Re-verify lease atomically before committing final job state (Section 9.1)
+    fresh_job = (
+        await db.execute(select(Job).where(Job.id == job_id).with_for_update())
+    ).scalar_one_or_none()
+    if fresh_job is None:
+        await db.rollback()
+        return
+    if expected_lease_token is not None and (
+        fresh_job.state != "running" or fresh_job.lease_token != expected_lease_token
+    ):
+        await db.rollback()
+        return
+
     if rset.state == "ready":
-        job.state = "succeeded"
-        job.stage = "ready"
-        job.last_error = None
+        fresh_job.state = "succeeded"
+        fresh_job.stage = "ready"
+        fresh_job.last_error = None
     else:
-        job.state = "failed"
-        job.stage = "build_failed"
-        job.last_error = rset.error_message or "索引构建失败"
-    job.lease_until = None
-    job.lease_token = None
+        fresh_job.state = "failed"
+        fresh_job.stage = "build_failed"
+        fresh_job.last_error = rset.error_message or "索引构建失败"
+    fresh_job.lease_until = None
+    fresh_job.lease_token = None
     await db.commit()
 
 
@@ -652,6 +688,18 @@ async def expand_groups(
             {eid for u in units_list for eid in u.evidence_ids}
         )
 
+        # Load verified sources belonging strictly to THIS revision
+        rs_rows = (
+            await db.execute(
+                select(RevisionSource)
+                .options(selectinload(RevisionSource.source))
+                .where(RevisionSource.revision_id == rev_uuid)
+            )
+        ).scalars().all()
+        verified_source_ids = {
+            rs.source_id for rs in rs_rows if rs.source.verification == "verified"
+        }
+
         # Load claims strictly belonging to THIS revision and approved/resolved
         req_claim_uuids = [uuid.UUID(cid) for cid in required_claim_ids]
         if req_claim_uuids:
@@ -662,6 +710,7 @@ async def expand_groups(
                         selectinload(Claim.evidence_links)
                         .selectinload(ClaimEvidence.evidence)
                         .selectinload(Evidence.segment)
+                        .selectinload(Segment.source)
                     )
                     .where(
                         Claim.revision_id == rev_uuid,
@@ -676,7 +725,7 @@ async def expand_groups(
         found_claim_ids = {str(c.id) for c in claims_rows}
         missing_claim_ids = [cid for cid in required_claim_ids if cid not in found_claim_ids]
 
-        # Collect verified evidences belonging strictly to this revision's approved claims
+        # Collect verified evidences belonging strictly to this revision's approved claims & verified sources
         evidences_by_id: dict[str, dict[str, Any]] = {}
         claims_out: list[dict[str, Any]] = []
         for c in claims_rows:
@@ -684,6 +733,8 @@ async def expand_groups(
             for link in c.evidence_links:
                 ev = link.evidence
                 seg = ev.segment
+                if seg.source_id not in verified_source_ids:
+                    continue
                 # Verify verbatim quote slice still matches segment text
                 if seg.text[ev.start_cp : ev.end_cp] != ev.quote:
                     continue
@@ -769,6 +820,31 @@ async def verify_active_sets_still_valid(
     if len(sets) != len(set_uuids):
         return False
     return all(rset.state == "active" for rset in sets)
+
+
+async def check_evidence(
+    db: AsyncSession,
+    *,
+    groups: list[ExpandedGroup],
+    revision_ids: list[str],
+    set_ids: list[str],
+    as_of: date | None = None,
+) -> tuple[bool, str | None]:
+    """Standalone evidence completeness & validity gate per TECH_SPEC Section 6.2.
+    Called before emitting fact cards AND again before sending the final result.
+    Returns (ok, reason_code_or_none).
+    """
+    if not groups:
+        return False, "no_groups"
+    for grp in groups:
+        if grp.missing_claim_ids or grp.missing_evidence_ids or not grp.claims or not grp.evidences:
+            return False, f"incomplete_group:{grp.group_id}"
+    still_valid = await verify_active_sets_still_valid(
+        db, revision_ids=revision_ids, set_ids=set_ids, as_of=as_of
+    )
+    if not still_valid:
+        return False, "evidence_changed"
+    return True, None
 
 
 async def capture_active_corpus(

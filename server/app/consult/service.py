@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import uuid
 from collections.abc import AsyncGenerator
 from datetime import timedelta
@@ -21,14 +22,19 @@ from app.consult.templates import (
     validate_and_merge_facts,
 )
 from app.core.clock import utc_now
+from app.core.config import get_settings
 from app.core.errors import AppError
 from app.db.models import ConsultationAttempt
 from app.providers.registry import get_provider_bundle
 from app.retrieval.service import (
     ExpandedGroup,
+    check_evidence,
     hybrid_retrieve,
-    verify_active_sets_still_valid,
 )
+
+MAX_CLARIFY_SLOTS = 3
+_PHONE_OR_HOTLINE_RE = re.compile(r"12329|400-\d[\d-]+|0\d{2,3}-\d{7,8}|(?<!\d)1[3-9]\d{9}(?!\d)")
+_PROMISE_RE = re.compile(r"保证.{0,6}(?:通过|获批|能办|批下来|成功)|100%\s*(?:通过|能批|获批)|包过|一定能批")
 
 # Optional test hook invoked right before final validity re-check (for Q19/E12 tests)
 _before_final_check_hook: Any = None
@@ -73,6 +79,74 @@ async def register_consultation_attempt(db: AsyncSession, request_id: uuid.UUID)
 def _format_sse_event(event_id: int, event_name: str, data: dict[str, Any]) -> str:
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     return f"id: {event_id}\nevent: {event_name}\ndata: {payload}\n\n"
+
+
+def verify_result_payload(
+    payload: dict[str, Any],
+    *,
+    focused_groups: list[ExpandedGroup],
+    fallback_summary: str,
+) -> dict[str, Any]:
+    """Server-side post-composition guardrail per TECH_SPEC Section 6.3:
+    1. Every citation must belong to focused_groups (matching revision_id & evidence_id).
+    2. Every item's claim_ids and citation_ids must exist in the verified evidence pack;
+       ungrounded items are dropped.
+    3. Summary and next_step must not contain fabricated hotlines/phone numbers (unless present
+       verbatim in verified quotes) or approval promises; violate -> deterministic safe fallback.
+    """
+    valid_ev_pairs: set[tuple[str, str]] = set()
+    valid_claim_ids: set[str] = set()
+    verified_quote_corpus: list[str] = []
+
+    for grp in focused_groups:
+        for cl in grp.claims:
+            valid_claim_ids.add(str(cl["claim_id"]))
+        for ev in grp.evidences:
+            valid_ev_pairs.add((str(ev["revision_id"]), str(ev["evidence_id"])))
+            verified_quote_corpus.append(str(ev.get("quote", "")))
+
+    corpus_text = "\n".join(verified_quote_corpus)
+
+    clean_citations: list[dict[str, Any]] = []
+    valid_cit_ids: set[str] = set()
+    for cit in payload.get("citations", []):
+        pair = (str(cit.get("revision_id", "")), str(cit.get("evidence_id", "")))
+        if pair in valid_ev_pairs:
+            clean_citations.append(cit)
+            valid_cit_ids.add(str(cit["id"]))
+
+    clean_items: list[dict[str, Any]] = []
+    for it in payload.get("items", []):
+        it_claims = [str(cid) for cid in it.get("claim_ids", [])]
+        it_cits = [str(cid) for cid in it.get("citation_ids", [])]
+        if not it_claims or not it_cits:
+            continue
+        if all(cid in valid_claim_ids for cid in it_claims) and all(
+            cid in valid_cit_ids for cid in it_cits
+        ):
+            clean_items.append(it)
+
+    def _has_fabricated_contact(text: str) -> bool:
+        for match in _PHONE_OR_HOTLINE_RE.finditer(text):
+            if match.group(0) not in corpus_text:
+                return True
+        return False
+
+    summary = str(payload.get("summary", "")).strip()
+    if not summary or _has_fabricated_contact(summary) or _PROMISE_RE.search(summary):
+        summary = fallback_summary
+
+    next_step = str(payload.get("next_step", "")).strip()
+    if not next_step or _has_fabricated_contact(next_step) or _PROMISE_RE.search(next_step):
+        next_step = "以上基于已核验公开条款整理，请向当地住房公积金主管部门核实，最终资格以主管部门审批认定为准。"
+
+    return {
+        **payload,
+        "summary": summary,
+        "next_step": next_step,
+        "citations": clean_citations,
+        "items": clean_items,
+    }
 
 
 def _has_contradicting_claims(groups: list[ExpandedGroup]) -> bool:
@@ -168,13 +242,16 @@ async def stream_consultation(
         )
         return
 
+    settings = get_settings()
     merged_facts, asked_slots, conflicts = validate_and_merge_facts(
         prior_facts=facts_in,
         prior_asked_slots=asked_slots_in,
         question=question,
         reply=reply,
     )
-    effective_region = detect_region_from_text(question, region)
+    effective_region = detect_region_from_text(
+        question, region, demo_mode=settings.demo_mode
+    )
     matter_code, purpose, needs_matter_clarify = classify_matter_and_purpose(
         question, merged_facts
     )
@@ -183,6 +260,28 @@ async def stream_consultation(
 
     # Handle conflicting user facts before making any judgement (E21)
     if conflicts:
+        conflict_text = conflicts[0]
+        if "has_loan" in conflict_text:
+            c_slot = "has_loan"
+            c_opts = [
+                {"label": "有未结清专项贷款", "value": True},
+                {"label": "无未结清专项贷款 / 已结清", "value": False},
+                {"label": "不清楚", "value": "unknown"},
+            ]
+        elif "housing" in conflict_text or "ownership" in conflict_text:
+            c_slot = "housing"
+            c_opts = [
+                {"label": "本人或配偶名下自住住房", "value": "owned_self"},
+                {"label": "承租住房（房东名下）", "value": "rented"},
+                {"label": "不清楚", "value": "unknown"},
+            ]
+        else:
+            c_slot = "balance_periods"
+            c_opts = [
+                {"label": "足够偿还三期及以上（>= 3 期）", "value": 3},
+                {"label": "不足三期（例如 2 期）", "value": 2},
+                {"label": "不清楚", "value": "unknown"},
+            ]
         result_payload: dict[str, Any] = {
             "kind": "clarify",
             "summary": "您的前后表述存在冲突，需先确认具体条件后再判断。",
@@ -193,13 +292,9 @@ async def stream_consultation(
             "degraded": [],
             "next_context": {"facts": merged_facts, "asked_slots": asked_slots},
             "question": {
-                "slot": "balance_periods",
-                "prompt": conflicts[0],
-                "options": [
-                    {"label": "足够偿还三期及以上（>= 3 期）", "value": 3},
-                    {"label": "不足三期（例如 2 期）", "value": 2},
-                    {"label": "不清楚", "value": "unknown"},
-                ],
+                "slot": c_slot,
+                "prompt": conflict_text,
+                "options": c_opts,
             },
         }
         yield emit("result", result_payload)
@@ -207,7 +302,7 @@ async def stream_consultation(
         return
 
     # Handle ambiguous matter before retrieval (Q09: "我想提公积金，租房相关")
-    if needs_matter_clarify and "matter" not in asked_slots:
+    if needs_matter_clarify and "matter" not in asked_slots and len(asked_slots) < MAX_CLARIFY_SLOTS:
         next_asked = asked_slots + ["matter"]
         result_payload = {
             "kind": "clarify",
@@ -343,21 +438,39 @@ async def stream_consultation(
     focused_groups = _select_focused_groups(question, purpose, merged_facts, groups)
     citations, reviewed_facts, excerpts = _build_citations_and_facts(focused_groups)
 
-    # Pre-fact validity re-verification
+    # Pre-fact completeness & validity re-verification via standalone check_evidence (Section 6.2)
     used_rev_ids = sorted({g.revision_id for g in focused_groups})
     used_set_ids = sorted({g.set_id for g in focused_groups})
-    if not await verify_active_sets_still_valid(
-        db, revision_ids=used_rev_ids, set_ids=used_set_ids
-    ):
-        yield emit(
-            "error",
-            {
-                "code": "EVIDENCE_CHANGED",
-                "message": "所依据的政策版本在核验过程中已变更或撤回，请重新提问以核对最新效力。",
-                "retryable": True,
-                "discard_partial": True,
-            },
-        )
+    ev_ok, ev_reason = await check_evidence(
+        db,
+        groups=focused_groups,
+        revision_ids=used_rev_ids,
+        set_ids=used_set_ids,
+    )
+    if not ev_ok:
+        if ev_reason == "evidence_changed":
+            yield emit(
+                "error",
+                {
+                    "code": "EVIDENCE_CHANGED",
+                    "message": "所依据的政策版本在核验过程中已变更或撤回，请重新提问以核对最新效力。",
+                    "retryable": True,
+                    "discard_partial": True,
+                },
+            )
+            return
+        result_payload = {
+            "kind": "insufficient",
+            "summary": "已命中的条款组缺少完整核验依据，系统停止推断。",
+            "items": [],
+            "missing": [ev_reason or "关键条款完整依据"],
+            "next_step": "请向发布机关核实完整条款及适用例外。",
+            "citations": [],
+            "degraded": trace.degraded,
+            "next_context": {"facts": merged_facts, "asked_slots": asked_slots},
+        }
+        yield emit("result", result_payload)
+        yield emit("done", {"status": "completed"})
         return
 
     # Stream verified evidence events first
@@ -377,7 +490,7 @@ async def stream_consultation(
     yield emit("progress", {"stage": "composing"})
 
     # Compose answer/clarify via controlled domain logic (no fabricated contacts, no promises)
-    result_payload = await _compose_verified_result(
+    raw_result_payload = await _compose_verified_result(
         question=question,
         purpose=purpose,
         subject=subject,
@@ -389,6 +502,11 @@ async def stream_consultation(
         reviewed_facts=reviewed_facts,
         degraded=trace.degraded,
     )
+    result_payload = verify_result_payload(
+        raw_result_payload,
+        focused_groups=focused_groups,
+        fallback_summary="已为您核对当前生效的相关条款，请结合下方原文依据与自身条件核实，最终资格以主管部门审批认定为准。",
+    )
 
     # Allow test hook to simulate mid-stream withdrawal/change before final check (Q19/E12)
     if _before_final_check_hook is not None:
@@ -396,11 +514,15 @@ async def stream_consultation(
         if asyncio.iscoroutine(hook_res):
             await hook_res
 
-    # Final pre-result validity re-check (Section 5.3 / 6.3 / Q19)
+    # Final pre-result validity re-check (Section 5.3 / 6.2 / 6.3 / Q19)
     db.expire_all()
-    if not await verify_active_sets_still_valid(
-        db, revision_ids=used_rev_ids, set_ids=used_set_ids
-    ):
+    final_ok, _final_reason = await check_evidence(
+        db,
+        groups=focused_groups,
+        revision_ids=used_rev_ids,
+        set_ids=used_set_ids,
+    )
+    if not final_ok:
         yield emit(
             "error",
             {
@@ -474,7 +596,6 @@ async def _compose_verified_result(
 ) -> dict[str, Any]:
     bundle = get_provider_bundle()
     subject_prefix = "【代他人咨询·仅限本次】" if subject == "other" else ""
-    group_ids = {g.group_id for g in focused_groups}
     all_items = list(reviewed_facts)
     missing: list[str] = []
     next_step = "以上基于已核验公开条款整理，最终资格以主管部门审批认定为准。"
@@ -507,7 +628,7 @@ async def _compose_verified_result(
 
     # 2. Channel query (Q12 / Q13 / Q14)
     if purpose == "channel":
-        channel_texts = [f["text"] for f in reviewed_facts if any("入口" in f["text"] or "办理" in f["text"] for _ in [0])]
+        channel_texts = [f["text"] for f in reviewed_facts if ("入口" in f["text"] or "办理" in f["text"])]
         channel_hint = channel_texts[0] if channel_texts else "请核对下方官方办理入口条款。"
         summary = f"{subject_prefix}按当前生效条款：{channel_hint}"
         return {
@@ -537,9 +658,14 @@ async def _compose_verified_result(
             "next_context": {"facts": facts, "asked_slots": next_asked},
         }
 
-    # 4. Property fee eligibility evaluations (strictly grounded in reviewed rule groups)
+    # Index focused groups by audited rule_key so unmapped versions fall back to plain verified rules (Section 6.4)
+    by_rule_key = {
+        g.rule_key: g for g in focused_groups if g.rule_key is not None and g.rule_version == "v1"
+    }
+
+    # 4. Property fee eligibility evaluations (strictly gated on audited RuleGroup.rule_key)
     # 4a. Ownership check (Q02 / Q03)
-    if "ownership" in group_ids and (
+    if "property_fee_ownership" in by_rule_key and (
         facts.get("housing") == "rented" or facts.get("ownership") in ("landlord", "spouse", "family")
     ):
         own_claims = [f["claim_ids"][0] for f in reviewed_facts]
@@ -595,19 +721,27 @@ async def _compose_verified_result(
             }
 
     # 4b. Loan single-item evaluation (Q04 / Q05 / Q06 / Q17 / E18 / E20 / E21)
-    if "loan" in group_ids and (
+    # Strictly gated on audited rule_key == "property_fee_loan" (Section 6.4)
+    if "property_fee_loan" in by_rule_key and (
         any(k in question for k in ("贷款", "专项贷款", "三期", "两期", "结清", "余额"))
         or facts.get("has_loan") is not None
     ):
-        loan_group = next(g for g in focused_groups if g.group_id == "loan")
+        loan_group = by_rule_key["property_fee_loan"]
         loan_claim_ids = [c["claim_id"] for c in loan_group.claims]
         ev_id_set = {e["evidence_id"] for e in loan_group.evidences}
         loan_cit_ids = [c["id"] for c in citations if c["evidence_id"] in ev_id_set]
 
+        # Enforce max 3 clarifications cap (Section 6.3): summarize known + pending without 4th clarify
+        effective_asked = (
+            list(set(asked_slots) | {"has_loan", "balance_periods"})
+            if len(asked_slots) >= MAX_CLARIFY_SLOTS
+            else asked_slots
+        )
+
         ev_res = evaluate_loan_template(
             question=question,
             facts=facts,
-            asked_slots=asked_slots,
+            asked_slots=effective_asked,
             loan_claim_ids=loan_claim_ids,
             loan_citation_ids=loan_cit_ids,
         )
@@ -635,7 +769,7 @@ async def _compose_verified_result(
         return payload
 
     # 4c. Frequency / house count check (Q07 / Q08)
-    if "frequency" in group_ids and (
+    if "property_fee_frequency" in by_rule_key and (
         facts.get("house_count_requested") == 2 or facts.get("used_this_year") is True
     ):
         freq_claims = [f["claim_ids"][0] for f in reviewed_facts]

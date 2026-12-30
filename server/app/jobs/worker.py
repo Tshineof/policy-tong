@@ -90,7 +90,7 @@ async def process_claimed_job(
             async with session_factory() as db:
                 fresh = await db.get(Job, job.id)
                 if fresh and fresh.lease_token == job.lease_token:
-                    await execute_ingest_job(db, fresh)
+                    await execute_ingest_job(db, fresh, expected_lease_token=job.lease_token)
         elif job.type == "analyze_revision":
             assert job.revision_id is not None
             graph = build_review_graph(session_factory)
@@ -106,7 +106,7 @@ async def process_claimed_job(
             async with session_factory() as db:
                 fresh = await db.get(Job, job.id)
                 if fresh and fresh.lease_token == job.lease_token:
-                    await execute_build_index_job(db, fresh)
+                    await execute_build_index_job(db, fresh, expected_lease_token=job.lease_token)
         else:
             async with session_factory() as db:
                 fresh = await db.get(Job, job.id)
