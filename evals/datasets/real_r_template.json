@@ -1,0 +1,8 @@
+{
+  "dataset_id": "i1-real-hainan-r-group-pending",
+  "dataset_type": "real",
+  "disclaimer": "R 组真实海南公积金公开原件评测模板。当前尚未完成原始发布机关材料人工核验与入库，cases 为空；禁止填入伪造数据或复用旧项目成绩。",
+  "default_as_of_iso": null,
+  "seed_mode": null,
+  "cases": []
+}

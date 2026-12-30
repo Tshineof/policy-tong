@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://policy-tong.local/schemas/consult_stream.schema.json",
+  "title": "Policy Tong I1 Consultation SSE Protocol",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": ["event", "data"],
+      "properties": {
+        "event": { "const": "progress" },
+        "data": {
+          "type": "object",
+          "required": ["stage"],
+          "additionalProperties": false,
+          "properties": {
+            "stage": {
+              "enum": [
+                "understanding",
+                "retrieving",
+                "fusing",
+                "reranking",
+                "checking_evidence",
+                "composing"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["event", "data"],
+      "properties": {
+        "event": { "const": "evidence" },
+        "data": {
+          "type": "object",
+          "required": ["citation", "excerpt"],
+          "additionalProperties": false,
+          "properties": {
+            "citation": { "$ref": "#/$defs/Citation" },
+            "excerpt": { "type": "string" }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["event", "data"],
+      "properties": {
+        "event": { "const": "fact" },
+        "data": {
+          "type": "object",
+          "required": ["item"],
+          "additionalProperties": false,
+          "properties": {
+            "item": { "$ref": "#/$defs/FactItem" }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["event", "data"],
+      "properties": {
+        "event": { "const": "result" },
+        "data": { "$ref": "#/$defs/ResultPayload" }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["event", "data"],
+      "properties": {
+        "event": { "const": "done" },
+        "data": {
+          "type": "object",
+          "required": ["status"],
+          "additionalProperties": false,
+          "properties": {
+            "status": { "const": "completed" }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["event", "data"],
+      "properties": {
+        "event": { "const": "error" },
+        "data": {
+          "type": "object",
+          "required": ["code", "message", "retryable", "discard_partial"],
+          "additionalProperties": false,
+          "properties": {
+            "code": { "type": "string" },
+            "message": { "type": "string" },
+            "retryable": { "type": "boolean" },
+            "discard_partial": { "type": "boolean" }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "Citation": {
+      "type": "object",
+      "required": ["id", "revision_id", "evidence_id", "label"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "revision_id": { "type": "string" },
+        "evidence_id": { "type": "string" },
+        "label": { "type": "string" }
+      }
+    },
+    "FactItem": {
+      "type": "object",
+      "required": ["id", "kind", "text", "claim_ids", "citation_ids"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "kind": { "enum": ["reviewed_fact", "inferred_analysis", "condition_status", "gap"] },
+        "text": { "type": "string" },
+        "claim_ids": { "type": "array", "items": { "type": "string" } },
+        "citation_ids": { "type": "array", "items": { "type": "string" } },
+        "premise": { "type": ["string", "null"] }
+      }
+    },
+    "ClarifyOption": {
+      "type": "object",
+      "required": ["label", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "label": { "type": "string" },
+        "value": { "type": ["string", "number", "boolean"] }
+      }
+    },
+    "ClarifyQuestion": {
+      "type": "object",
+      "required": ["slot", "prompt", "options"],
+      "additionalProperties": false,
+      "properties": {
+        "slot": { "type": "string" },
+        "prompt": { "type": "string" },
+        "options": { "type": "array", "items": { "$ref": "#/$defs/ClarifyOption" } }
+      }
+    },
+    "NextContext": {
+      "type": "object",
+      "required": ["facts", "asked_slots"],
+      "additionalProperties": false,
+      "properties": {
+        "facts": { "type": "object" },
+        "asked_slots": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "ResultPayload": {
+      "type": "object",
+      "required": [
+        "kind",
+        "summary",
+        "items",
+        "missing",
+        "next_step",
+        "citations",
+        "degraded",
+        "next_context"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["answer", "clarify", "insufficient"] },
+        "summary": { "type": "string" },
+        "items": { "type": "array", "items": { "$ref": "#/$defs/FactItem" } },
+        "missing": { "type": "array", "items": { "type": "string" } },
+        "next_step": { "type": "string" },
+        "citations": { "type": "array", "items": { "$ref": "#/$defs/Citation" } },
+        "degraded": { "type": "array", "items": { "type": "string" } },
+        "next_context": { "$ref": "#/$defs/NextContext" },
+        "question": {
+          "oneOf": [{ "$ref": "#/$defs/ClarifyQuestion" }, { "type": "null" }]
+        }
+      }
+    }
+  }
+}

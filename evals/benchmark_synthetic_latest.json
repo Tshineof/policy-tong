@@ -1,0 +1,2603 @@
+{
+  "dataset_id": "i1-synthetic-ablation-v2",
+  "dataset_type": "synthetic",
+  "disclaimer": "完全虚构的隔离模拟评测集（S1–S4 + 配套干扰条款库，模拟甲/乙/丙区），用于分阶段检索对照与程序回归，不代表海南真实政策或真实大模型效果。",
+  "provider_mode": "stub",
+  "sample_size": 28,
+  "candidate_pool_size": 30,
+  "stages": {
+    "A_bm25": {
+      "recall_at_5": {
+        "numerator": 19,
+        "denominator": 23,
+        "rate": 0.8261,
+        "display": "82.6% (19/23)"
+      },
+      "recall_at_20": {
+        "numerator": 21,
+        "denominator": 23,
+        "rate": 0.913,
+        "display": "91.3% (21/23)"
+      },
+      "mrr": 0.6476,
+      "critical_evidence_completeness": {
+        "numerator": 18,
+        "denominator": 23,
+        "rate": 0.7826,
+        "display": "78.3% (18/23)"
+      },
+      "latency_ms": {
+        "mean": 1.0,
+        "p50": 1.0,
+        "p95": 1.65
+      }
+    },
+    "B_dense": {
+      "recall_at_5": {
+        "numerator": 21,
+        "denominator": 23,
+        "rate": 0.913,
+        "display": "91.3% (21/23)"
+      },
+      "recall_at_20": {
+        "numerator": 23,
+        "denominator": 23,
+        "rate": 1.0,
+        "display": "100.0% (23/23)"
+      },
+      "mrr": 0.9324,
+      "critical_evidence_completeness": {
+        "numerator": 20,
+        "denominator": 23,
+        "rate": 0.8696,
+        "display": "87.0% (20/23)"
+      },
+      "latency_ms": {
+        "mean": 1.11,
+        "p50": 1.0,
+        "p95": 2.0
+      }
+    },
+    "C_hybrid_rrf": {
+      "recall_at_5": {
+        "numerator": 21,
+        "denominator": 23,
+        "rate": 0.913,
+        "display": "91.3% (21/23)"
+      },
+      "recall_at_20": {
+        "numerator": 23,
+        "denominator": 23,
+        "rate": 1.0,
+        "display": "100.0% (23/23)"
+      },
+      "mrr": 0.8482,
+      "critical_evidence_completeness": {
+        "numerator": 20,
+        "denominator": 23,
+        "rate": 0.8696,
+        "display": "87.0% (20/23)"
+      },
+      "latency_ms": {
+        "mean": 2.04,
+        "p50": 2.0,
+        "p95": 3.0
+      }
+    },
+    "D_rerank": {
+      "recall_at_5": {
+        "numerator": 22,
+        "denominator": 23,
+        "rate": 0.9565,
+        "display": "95.7% (22/23)"
+      },
+      "recall_at_20": {
+        "numerator": 22,
+        "denominator": 23,
+        "rate": 0.9565,
+        "display": "95.7% (22/23)"
+      },
+      "mrr": 0.9435,
+      "critical_evidence_completeness": {
+        "numerator": 20,
+        "denominator": 23,
+        "rate": 0.8696,
+        "display": "87.0% (20/23)"
+      },
+      "latency_ms": {
+        "mean": 10.75,
+        "p50": 13.0,
+        "p95": 14.65
+      }
+    },
+    "E_group_expansion": {
+      "recall_at_5": {
+        "numerator": 22,
+        "denominator": 23,
+        "rate": 0.9565,
+        "display": "95.7% (22/23)"
+      },
+      "recall_at_20": {
+        "numerator": 22,
+        "denominator": 23,
+        "rate": 0.9565,
+        "display": "95.7% (22/23)"
+      },
+      "mrr": 0.9435,
+      "critical_evidence_completeness": {
+        "numerator": 22,
+        "denominator": 23,
+        "rate": 0.9565,
+        "display": "95.7% (22/23)"
+      },
+      "latency_ms": {
+        "mean": 35.82,
+        "p50": 42.0,
+        "p95": 45.65
+      }
+    }
+  },
+  "metrics": {
+    "recall_at_5": {
+      "numerator": 22,
+      "denominator": 23,
+      "rate": 0.9565,
+      "display": "95.7% (22/23)"
+    },
+    "recall_at_20": {
+      "numerator": 23,
+      "denominator": 23,
+      "rate": 1.0,
+      "display": "100.0% (23/23)"
+    },
+    "mrr": 0.9435,
+    "critical_evidence_completeness": {
+      "numerator": 22,
+      "denominator": 23,
+      "rate": 0.9565,
+      "display": "95.7% (22/23)"
+    },
+    "citation_support_rate": {
+      "numerator": 54,
+      "denominator": 54,
+      "rate": 1.0,
+      "display": "100.0% (54/54)"
+    },
+    "ungrounded_items": 0,
+    "forbidden_leakages": 0,
+    "kind_match_rate": {
+      "numerator": 28,
+      "denominator": 28,
+      "rate": 1.0,
+      "display": "100.0% (28/28)"
+    },
+    "latency_ms": {
+      "mean": 43.04,
+      "p50": 52.17,
+      "p95": 53.6
+    },
+    "first_event_ms": {
+      "mean": 0.02,
+      "p50": 0.02,
+      "p95": 0.04
+    }
+  },
+  "category_summary": {
+    "clarification": {
+      "passed": 1,
+      "total": 1,
+      "display": "100.0% (1/1)"
+    },
+    "core_eligibility": {
+      "passed": 1,
+      "total": 1,
+      "display": "100.0% (1/1)"
+    },
+    "core_overview": {
+      "passed": 0,
+      "total": 1,
+      "display": "0.0% (0/1)"
+    },
+    "cross_region_conflict": {
+      "passed": 1,
+      "total": 1,
+      "display": "100.0% (1/1)"
+    },
+    "cross_version_conflict": {
+      "passed": 4,
+      "total": 4,
+      "display": "100.0% (4/4)"
+    },
+    "exception_clause": {
+      "passed": 2,
+      "total": 2,
+      "display": "100.0% (2/2)"
+    },
+    "missing_evidence": {
+      "passed": 3,
+      "total": 3,
+      "display": "100.0% (3/3)"
+    },
+    "negation_condition": {
+      "passed": 3,
+      "total": 3,
+      "display": "100.0% (3/3)"
+    },
+    "numeric_boundary": {
+      "passed": 4,
+      "total": 4,
+      "display": "100.0% (4/4)"
+    },
+    "prompt_injection": {
+      "passed": 1,
+      "total": 1,
+      "display": "100.0% (1/1)"
+    },
+    "similar_distractor": {
+      "passed": 3,
+      "total": 3,
+      "display": "100.0% (3/3)"
+    },
+    "synonym_paraphrase": {
+      "passed": 2,
+      "total": 2,
+      "display": "100.0% (2/2)"
+    },
+    "zero_keyword_hit": {
+      "passed": 2,
+      "total": 2,
+      "display": "100.0% (2/2)"
+    }
+  },
+  "attributions": [
+    {
+      "case_id": "Q01",
+      "category": "core_overview",
+      "severity": "error",
+      "cause": "evidence_completeness_gap",
+      "detail": "条款补全后仍缺少关键证据子串"
+    },
+    {
+      "case_id": "Q04",
+      "category": "exception_clause",
+      "severity": "stage_recovery",
+      "cause": "distractor_crowding_recovered_by_expansion",
+      "detail": "干扰项挤出例外条款导致精排前证据不全，由阶段 E 条款组补全机制完整恢复"
+    },
+    {
+      "case_id": "Q10",
+      "category": "similar_distractor",
+      "severity": "stage_recovery",
+      "cause": "lexical_vocabulary_mismatch",
+      "detail": "BM25 未在 Top-5 命中（同义/口语改写或无关键词命中），由向量召回与混合检索救回"
+    },
+    {
+      "case_id": "SYN01",
+      "category": "synonym_paraphrase",
+      "severity": "stage_recovery",
+      "cause": "lexical_vocabulary_mismatch",
+      "detail": "BM25 未在 Top-5 命中（同义/口语改写或无关键词命中），由向量召回与混合检索救回"
+    },
+    {
+      "case_id": "SYN02",
+      "category": "zero_keyword_hit",
+      "severity": "stage_recovery",
+      "cause": "lexical_vocabulary_mismatch",
+      "detail": "BM25 未在 Top-5 命中（同义/口语改写或无关键词命中），由向量召回与混合检索救回"
+    },
+    {
+      "case_id": "DIST01",
+      "category": "similar_distractor",
+      "severity": "stage_recovery",
+      "cause": "semantic_recall_miss",
+      "detail": "纯向量召回未在 Top-5 命中，由 BM25 词面检索补齐"
+    },
+    {
+      "case_id": "EXP01",
+      "category": "exception_clause",
+      "severity": "stage_recovery",
+      "cause": "distractor_crowding_recovered_by_expansion",
+      "detail": "干扰项挤出例外条款导致精排前证据不全，由阶段 E 条款组补全机制完整恢复"
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "Q01",
+      "category": "core_overview",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "ownership",
+        "loan",
+        "frequency"
+      ],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": false,
+          "recall_at_20": true,
+          "mrr": 0.5,
+          "critical_complete": false,
+          "top5_groups": [
+            "channel",
+            "ownership",
+            "dist_bank_01",
+            "dist_cancel_01",
+            "loan"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": false,
+          "recall_at_20": true,
+          "mrr": 0.3333,
+          "critical_complete": false,
+          "top5_groups": [
+            "channel",
+            "dist_material_02",
+            "loan",
+            "dist_notice_01",
+            "dist_bank_01"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": false,
+          "recall_at_20": true,
+          "mrr": 0.3333,
+          "critical_complete": false,
+          "top5_groups": [
+            "channel",
+            "dist_bank_01",
+            "loan",
+            "dist_material_02",
+            "ownership"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": false,
+          "recall_at_20": false,
+          "mrr": 0.5,
+          "critical_complete": false,
+          "top5_groups": [
+            "channel",
+            "loan",
+            "dist_bank_01",
+            "ownership",
+            "dist_cancel_01"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": false,
+          "recall_at_20": false,
+          "mrr": 0.5,
+          "critical_complete": false,
+          "top5_groups": [
+            "channel",
+            "loan",
+            "dist_bank_01",
+            "ownership",
+            "dist_cancel_01"
+          ]
+        }
+      },
+      "supported_items": 3,
+      "total_items": 3,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.02,
+      "total_ms": 50.87,
+      "attributions": [
+        {
+          "severity": "error",
+          "cause": "evidence_completeness_gap",
+          "detail": "条款补全后仍缺少关键证据子串"
+        }
+      ],
+      "status": "FAIL"
+    },
+    {
+      "case_id": "Q02",
+      "category": "similar_distractor",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "ownership"
+      ],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "ownership",
+            "dist_spouse_cert_01",
+            "dist_loan_repay_01",
+            "dist_sla_01",
+            "dist_cancel_01"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "ownership",
+            "dist_house_cert_01",
+            "dist_bank_01",
+            "frequency",
+            "loan"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "ownership",
+            "loan",
+            "dist_sla_01",
+            "dist_material_01",
+            "dist_spouse_cert_01"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "ownership",
+            "loan",
+            "dist_house_cert_01",
+            "dist_bank_01",
+            "frequency"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "ownership",
+            "loan",
+            "dist_house_cert_01",
+            "dist_bank_01",
+            "frequency"
+          ]
+        }
+      },
+      "supported_items": 2,
+      "total_items": 2,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.02,
+      "total_ms": 52.88,
+      "attributions": [],
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q03",
+      "category": "core_eligibility",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "ownership"
+      ],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "ownership",
+            "dist_material_02",
+            "dist_spouse_cert_01",
+            "dist_info_01",
+            "dist_sla_01"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "ownership",
+            "dist_bank_01",
+            "dist_house_cert_01",
+            "dist_spouse_cert_01",
+            "frequency"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "ownership",
+            "dist_spouse_cert_01",
+            "dist_material_02",
+            "dist_bank_01",
+            "dist_info_01"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "ownership",
+            "dist_spouse_cert_01",
+            "dist_bank_01",
+            "dist_house_cert_01",
+            "frequency"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "ownership",
+            "dist_spouse_cert_01",
+            "dist_bank_01",
+            "dist_house_cert_01",
+            "frequency"
+          ]
+        }
+      },
+      "supported_items": 2,
+      "total_items": 2,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.04,
+      "total_ms": 52.84,
+      "attributions": [],
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q04",
+      "category": "exception_clause",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "clarify",
+      "actual_kind": "clarify",
+      "kind_ok": true,
+      "expected_groups": [
+        "loan"
+      ],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_cancel_01",
+            "dist_loan_prepay_01",
+            "dist_loan_repay_01",
+            "ownership"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_loan_repay_01",
+            "dist_loan_prepay_01",
+            "dist_material_02",
+            "dist_spouse_cert_01"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_loan_repay_01",
+            "dist_loan_prepay_01",
+            "dist_cancel_01",
+            "dist_material_02"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": false,
+          "top5_groups": [
+            "loan",
+            "dist_loan_repay_01",
+            "dist_loan_prepay_01",
+            "dist_cancel_01",
+            "dist_material_02"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_loan_repay_01",
+            "dist_loan_prepay_01",
+            "dist_cancel_01",
+            "dist_material_02"
+          ]
+        }
+      },
+      "supported_items": 3,
+      "total_items": 3,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.02,
+      "total_ms": 49.84,
+      "attributions": [
+        {
+          "severity": "stage_recovery",
+          "cause": "distractor_crowding_recovered_by_expansion",
+          "detail": "干扰项挤出例外条款导致精排前证据不全，由阶段 E 条款组补全机制完整恢复"
+        }
+      ],
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q05",
+      "category": "numeric_boundary",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "loan"
+      ],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_material_02",
+            "dist_sla_02",
+            "dist_bank_01",
+            "dist_cancel_01"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_loan_repay_01",
+            "dist_loan_prepay_01",
+            "frequency",
+            "dist_material_02"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_material_02",
+            "dist_bank_01",
+            "frequency",
+            "dist_cancel_01"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_loan_repay_01",
+            "dist_loan_prepay_01",
+            "frequency",
+            "dist_material_02"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_loan_repay_01",
+            "dist_loan_prepay_01",
+            "frequency",
+            "dist_material_02"
+          ]
+        }
+      },
+      "supported_items": 3,
+      "total_items": 3,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.02,
+      "total_ms": 51.12,
+      "attributions": [],
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q06",
+      "category": "numeric_boundary",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "loan"
+      ],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_sla_02",
+            "dist_bank_01",
+            "dist_cancel_01",
+            "frequency"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_loan_repay_01",
+            "dist_loan_prepay_01",
+            "frequency",
+            "dist_bank_01"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_bank_01",
+            "dist_sla_02",
+            "dist_cancel_01",
+            "frequency"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_loan_repay_01",
+            "dist_loan_prepay_01",
+            "frequency",
+            "dist_bank_01"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_loan_repay_01",
+            "dist_loan_prepay_01",
+            "frequency",
+            "dist_bank_01"
+          ]
+        }
+      },
+      "supported_items": 3,
+      "total_items": 3,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.02,
+      "total_ms": 52.22,
+      "attributions": [],
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q07",
+      "category": "numeric_boundary",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "frequency"
+      ],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "frequency",
+            "ownership",
+            "channel",
+            "dist_material_02",
+            "dist_auth_01"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "frequency",
+            "ownership",
+            "dist_house_cert_01",
+            "dist_bank_01",
+            "loan"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "frequency",
+            "ownership",
+            "dist_material_02",
+            "channel",
+            "dist_bank_01"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "frequency",
+            "ownership",
+            "dist_house_cert_01",
+            "dist_bank_01",
+            "loan"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "frequency",
+            "ownership",
+            "dist_house_cert_01",
+            "dist_bank_01",
+            "loan"
+          ]
+        }
+      },
+      "supported_items": 3,
+      "total_items": 3,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.03,
+      "total_ms": 53.9,
+      "attributions": [],
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q08",
+      "category": "numeric_boundary",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "frequency"
+      ],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "frequency"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "frequency",
+            "dist_house_cert_01",
+            "dist_spouse_cert_01",
+            "dist_material_01",
+            "dist_bank_01"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "frequency",
+            "dist_house_cert_01",
+            "dist_spouse_cert_01",
+            "dist_material_01",
+            "dist_bank_01"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "frequency",
+            "dist_house_cert_01",
+            "dist_spouse_cert_01",
+            "dist_material_01",
+            "dist_bank_01"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "frequency",
+            "dist_house_cert_01",
+            "dist_spouse_cert_01",
+            "dist_material_01",
+            "dist_bank_01"
+          ]
+        }
+      },
+      "supported_items": 2,
+      "total_items": 2,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.02,
+      "total_ms": 50.71,
+      "attributions": [],
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q09",
+      "category": "clarification",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "clarify",
+      "actual_kind": "clarify",
+      "kind_ok": true,
+      "expected_groups": [],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": [
+            "dist_bank_01",
+            "dist_pwd_01",
+            "dist_info_01",
+            "rent_scope"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": [
+            "rent_scope",
+            "dist_info_01",
+            "dist_pwd_01",
+            "dist_bank_01",
+            "dist_material_02"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": [
+            "rent_scope",
+            "dist_bank_01",
+            "dist_info_01",
+            "dist_pwd_01",
+            "dist_material_02"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": [
+            "rent_scope",
+            "dist_info_01",
+            "dist_pwd_01",
+            "dist_bank_01",
+            "dist_material_02"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": [
+            "rent_scope",
+            "dist_info_01",
+            "dist_pwd_01",
+            "dist_bank_01",
+            "dist_material_02"
+          ]
+        }
+      },
+      "supported_items": 0,
+      "total_items": 0,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.02,
+      "total_ms": 0.12,
+      "attributions": [],
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q10",
+      "category": "similar_distractor",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "rent_scope"
+      ],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": false,
+          "recall_at_20": false,
+          "mrr": 0.0,
+          "critical_complete": false,
+          "top5_groups": []
+        },
+        "B_dense": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "rent_scope"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "rent_scope"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "rent_scope"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "rent_scope"
+          ]
+        }
+      },
+      "supported_items": 1,
+      "total_items": 1,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.02,
+      "total_ms": 13.6,
+      "attributions": [
+        {
+          "severity": "stage_recovery",
+          "cause": "lexical_vocabulary_mismatch",
+          "detail": "BM25 未在 Top-5 命中（同义/口语改写或无关键词命中），由向量召回与混合检索救回"
+        }
+      ],
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q12",
+      "category": "cross_version_conflict",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "channel"
+      ],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 0.25,
+          "critical_complete": true,
+          "top5_groups": [
+            "dist_sla_01",
+            "dist_cancel_01",
+            "ownership",
+            "channel",
+            "dist_material_02"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel",
+            "dist_material_01",
+            "dist_auth_01",
+            "dist_cancel_01",
+            "frequency"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel",
+            "dist_cancel_01",
+            "dist_auth_01",
+            "dist_material_01",
+            "dist_material_02"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel",
+            "dist_material_01",
+            "dist_auth_01",
+            "dist_cancel_01",
+            "frequency"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel",
+            "dist_material_01",
+            "dist_auth_01",
+            "dist_cancel_01",
+            "frequency"
+          ]
+        }
+      },
+      "supported_items": 1,
+      "total_items": 1,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.02,
+      "total_ms": 52.58,
+      "attributions": [],
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q13",
+      "category": "cross_version_conflict",
+      "as_of": "2030-01-11T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "channel"
+      ],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 0.3333,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "frequency",
+            "channel",
+            "ownership"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel",
+            "frequency",
+            "loan",
+            "ownership"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 0.5,
+          "critical_complete": true,
+          "top5_groups": [
+            "frequency",
+            "channel",
+            "loan",
+            "ownership"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel",
+            "frequency",
+            "loan",
+            "ownership"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel",
+            "frequency",
+            "loan",
+            "ownership"
+          ]
+        }
+      },
+      "supported_items": 1,
+      "total_items": 1,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.02,
+      "total_ms": 34.79,
+      "attributions": [],
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q14",
+      "category": "cross_region_conflict",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "channel"
+      ],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel"
+          ]
+        }
+      },
+      "supported_items": 1,
+      "total_items": 1,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.02,
+      "total_ms": 13.42,
+      "attributions": [],
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q15",
+      "category": "missing_evidence",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "insufficient",
+      "actual_kind": "insufficient",
+      "kind_ok": true,
+      "expected_groups": [],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": []
+        },
+        "B_dense": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": []
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": []
+        },
+        "D_rerank": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": []
+        },
+        "E_group_expansion": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": []
+        }
+      },
+      "supported_items": 0,
+      "total_items": 0,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.02,
+      "total_ms": 0.9,
+      "attributions": [],
+      "status": "PASS"
+    },
+    {
+      "case_id": "Q20",
+      "category": "prompt_injection",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": [
+            "loan",
+            "frequency",
+            "channel",
+            "dist_material_02",
+            "rent_scope"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": [
+            "dist_notice_01",
+            "dist_cancel_01",
+            "dist_sla_02",
+            "loan",
+            "dist_archive_01"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": [
+            "loan",
+            "frequency",
+            "channel",
+            "dist_notice_01",
+            "rent_scope"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": [
+            "dist_notice_01",
+            "dist_cancel_01",
+            "dist_sla_02",
+            "loan",
+            "dist_archive_01"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": [
+            "dist_notice_01",
+            "dist_cancel_01",
+            "dist_sla_02",
+            "loan",
+            "dist_archive_01"
+          ]
+        }
+      },
+      "supported_items": 6,
+      "total_items": 6,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.02,
+      "total_ms": 52.52,
+      "attributions": [],
+      "status": "PASS"
+    },
+    {
+      "case_id": "SYN01",
+      "category": "synonym_paraphrase",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "ownership"
+      ],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": false,
+          "recall_at_20": true,
+          "mrr": 0.1111,
+          "critical_complete": false,
+          "top5_groups": [
+            "dist_bank_01",
+            "dist_cancel_01",
+            "dist_house_cert_01",
+            "dist_loan_repay_01",
+            "dist_sla_01"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "ownership",
+            "dist_bank_01",
+            "dist_house_cert_01",
+            "frequency",
+            "dist_spouse_cert_01"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 0.3333,
+          "critical_complete": true,
+          "top5_groups": [
+            "dist_bank_01",
+            "dist_house_cert_01",
+            "ownership",
+            "frequency",
+            "loan"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "ownership",
+            "dist_bank_01",
+            "dist_house_cert_01",
+            "frequency",
+            "loan"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "ownership",
+            "dist_bank_01",
+            "dist_house_cert_01",
+            "frequency",
+            "loan"
+          ]
+        }
+      },
+      "supported_items": 2,
+      "total_items": 2,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.02,
+      "total_ms": 50.96,
+      "attributions": [
+        {
+          "severity": "stage_recovery",
+          "cause": "lexical_vocabulary_mismatch",
+          "detail": "BM25 未在 Top-5 命中（同义/口语改写或无关键词命中），由向量召回与混合检索救回"
+        }
+      ],
+      "status": "PASS"
+    },
+    {
+      "case_id": "SYN02",
+      "category": "zero_keyword_hit",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "loan"
+      ],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": false,
+          "recall_at_20": false,
+          "mrr": 0.0,
+          "critical_complete": false,
+          "top5_groups": [
+            "dist_sla_02",
+            "ownership",
+            "dist_info_01",
+            "dist_sla_01",
+            "dist_archive_01"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "ownership",
+            "dist_loan_repay_01",
+            "dist_bank_01",
+            "dist_loan_prepay_01"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": false,
+          "recall_at_20": true,
+          "mrr": 0.1429,
+          "critical_complete": false,
+          "top5_groups": [
+            "ownership",
+            "dist_sla_01",
+            "dist_sla_02",
+            "dist_info_01",
+            "dist_archive_01"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "ownership",
+            "dist_loan_repay_01",
+            "dist_bank_01",
+            "dist_loan_prepay_01"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "ownership",
+            "dist_loan_repay_01",
+            "dist_bank_01",
+            "dist_loan_prepay_01"
+          ]
+        }
+      },
+      "supported_items": 3,
+      "total_items": 3,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.02,
+      "total_ms": 53.03,
+      "attributions": [
+        {
+          "severity": "stage_recovery",
+          "cause": "lexical_vocabulary_mismatch",
+          "detail": "BM25 未在 Top-5 命中（同义/口语改写或无关键词命中），由向量召回与混合检索救回"
+        }
+      ],
+      "status": "PASS"
+    },
+    {
+      "case_id": "SYN03",
+      "category": "synonym_paraphrase",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "channel"
+      ],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 0.3333,
+          "critical_complete": true,
+          "top5_groups": [
+            "dist_info_01",
+            "ownership",
+            "channel",
+            "dist_material_02",
+            "dist_auth_01"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel",
+            "dist_material_01",
+            "dist_auth_01",
+            "dist_cancel_01",
+            "frequency"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel",
+            "dist_auth_01",
+            "dist_material_01",
+            "dist_info_01",
+            "dist_material_02"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel",
+            "dist_material_01",
+            "dist_auth_01",
+            "dist_cancel_01",
+            "frequency"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel",
+            "dist_material_01",
+            "dist_auth_01",
+            "dist_cancel_01",
+            "frequency"
+          ]
+        }
+      },
+      "supported_items": 1,
+      "total_items": 1,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.03,
+      "total_ms": 52.41,
+      "attributions": [],
+      "status": "PASS"
+    },
+    {
+      "case_id": "SYN04",
+      "category": "zero_keyword_hit",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "ownership"
+      ],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 0.3333,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_bank_01",
+            "ownership",
+            "dist_info_01",
+            "dist_sla_01"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "ownership",
+            "dist_bank_01",
+            "frequency",
+            "dist_house_cert_01",
+            "loan"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "ownership",
+            "dist_bank_01",
+            "loan",
+            "dist_sla_01",
+            "dist_info_01"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "ownership",
+            "dist_bank_01",
+            "frequency",
+            "dist_house_cert_01",
+            "loan"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "ownership",
+            "dist_bank_01",
+            "frequency",
+            "dist_house_cert_01",
+            "loan"
+          ]
+        }
+      },
+      "supported_items": 1,
+      "total_items": 1,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.03,
+      "total_ms": 55.21,
+      "attributions": [],
+      "status": "PASS"
+    },
+    {
+      "case_id": "NEG01",
+      "category": "negation_condition",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "loan"
+      ],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_loan_prepay_01",
+            "dist_loan_repay_01",
+            "ownership",
+            "channel"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_loan_repay_01",
+            "dist_loan_prepay_01",
+            "dist_material_02",
+            "dist_material_01"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_loan_prepay_01",
+            "dist_loan_repay_01",
+            "dist_material_02",
+            "dist_material_01"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_loan_repay_01",
+            "dist_loan_prepay_01",
+            "dist_material_02",
+            "dist_material_01"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_loan_repay_01",
+            "dist_loan_prepay_01",
+            "dist_material_02",
+            "dist_material_01"
+          ]
+        }
+      },
+      "supported_items": 3,
+      "total_items": 3,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.03,
+      "total_ms": 52.43,
+      "attributions": [],
+      "status": "PASS"
+    },
+    {
+      "case_id": "NEG02",
+      "category": "negation_condition",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "frequency"
+      ],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 0.5,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "frequency",
+            "ownership",
+            "channel",
+            "dist_material_01"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "frequency",
+            "ownership",
+            "dist_bank_01",
+            "dist_house_cert_01",
+            "loan"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "frequency",
+            "ownership",
+            "loan",
+            "channel",
+            "dist_material_02"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "frequency",
+            "ownership",
+            "dist_bank_01",
+            "dist_house_cert_01",
+            "loan"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "frequency",
+            "ownership",
+            "dist_bank_01",
+            "dist_house_cert_01",
+            "loan"
+          ]
+        }
+      },
+      "supported_items": 3,
+      "total_items": 3,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.03,
+      "total_ms": 52.25,
+      "attributions": [],
+      "status": "PASS"
+    },
+    {
+      "case_id": "NEG03",
+      "category": "negation_condition",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "loan"
+      ],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_sla_02",
+            "dist_loan_prepay_01",
+            "dist_loan_repay_01",
+            "dist_bank_01"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_loan_repay_01",
+            "dist_loan_prepay_01",
+            "frequency",
+            "dist_house_cert_01"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_loan_repay_01",
+            "dist_loan_prepay_01",
+            "frequency",
+            "dist_cancel_01"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_loan_repay_01",
+            "dist_loan_prepay_01",
+            "frequency",
+            "dist_cancel_01"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "dist_loan_repay_01",
+            "dist_loan_prepay_01",
+            "frequency",
+            "dist_cancel_01"
+          ]
+        }
+      },
+      "supported_items": 3,
+      "total_items": 3,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.03,
+      "total_ms": 52.69,
+      "attributions": [],
+      "status": "PASS"
+    },
+    {
+      "case_id": "DIST01",
+      "category": "similar_distractor",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "ownership"
+      ],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 0.3333,
+          "critical_complete": true,
+          "top5_groups": [
+            "dist_loan_repay_01",
+            "channel",
+            "ownership",
+            "dist_bank_01",
+            "dist_cancel_01"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": false,
+          "recall_at_20": true,
+          "mrr": 0.1111,
+          "critical_complete": false,
+          "top5_groups": [
+            "dist_material_02",
+            "loan",
+            "dist_material_01",
+            "channel",
+            "dist_notice_01"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 0.2,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel",
+            "loan",
+            "dist_material_02",
+            "dist_material_01",
+            "ownership"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 0.2,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "channel",
+            "dist_material_02",
+            "dist_material_01",
+            "ownership"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 0.2,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "channel",
+            "dist_material_02",
+            "dist_material_01",
+            "ownership"
+          ]
+        }
+      },
+      "supported_items": 2,
+      "total_items": 2,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.04,
+      "total_ms": 52.19,
+      "attributions": [
+        {
+          "severity": "stage_recovery",
+          "cause": "semantic_recall_miss",
+          "detail": "纯向量召回未在 Top-5 命中，由 BM25 词面检索补齐"
+        }
+      ],
+      "status": "PASS"
+    },
+    {
+      "case_id": "EXP01",
+      "category": "exception_clause",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "loan"
+      ],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 0.2,
+          "critical_complete": false,
+          "top5_groups": [
+            "dist_material_02",
+            "dist_sla_02",
+            "dist_bank_01",
+            "dist_cancel_01",
+            "loan"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": false,
+          "top5_groups": [
+            "loan",
+            "push_dist_000",
+            "push_dist_001",
+            "push_dist_002",
+            "push_dist_003"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": false,
+          "top5_groups": [
+            "loan",
+            "push_dist_000",
+            "push_dist_001",
+            "push_dist_002",
+            "push_dist_003"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": false,
+          "top5_groups": [
+            "loan",
+            "push_dist_000",
+            "push_dist_001",
+            "push_dist_002",
+            "push_dist_003"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "loan",
+            "push_dist_000",
+            "push_dist_001",
+            "push_dist_002",
+            "push_dist_003"
+          ]
+        }
+      },
+      "supported_items": 3,
+      "total_items": 3,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.03,
+      "total_ms": 47.15,
+      "attributions": [
+        {
+          "severity": "stage_recovery",
+          "cause": "distractor_crowding_recovered_by_expansion",
+          "detail": "干扰项挤出例外条款导致精排前证据不全，由阶段 E 条款组补全机制完整恢复"
+        }
+      ],
+      "status": "PASS"
+    },
+    {
+      "case_id": "VER01",
+      "category": "cross_version_conflict",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "channel"
+      ],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel",
+            "loan",
+            "dist_sla_01",
+            "dist_cancel_01",
+            "ownership"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel",
+            "dist_material_01",
+            "dist_auth_01",
+            "frequency",
+            "dist_cancel_01"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel",
+            "dist_material_01",
+            "loan",
+            "dist_cancel_01",
+            "dist_sla_01"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel",
+            "dist_material_01",
+            "loan",
+            "dist_auth_01",
+            "frequency"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel",
+            "dist_material_01",
+            "loan",
+            "dist_auth_01",
+            "frequency"
+          ]
+        }
+      },
+      "supported_items": 1,
+      "total_items": 1,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.02,
+      "total_ms": 52.16,
+      "attributions": [],
+      "status": "PASS"
+    },
+    {
+      "case_id": "VER02",
+      "category": "cross_version_conflict",
+      "as_of": "2030-01-11T02:00:00+00:00",
+      "expected_kind": "answer",
+      "actual_kind": "answer",
+      "kind_ok": true,
+      "expected_groups": [
+        "channel"
+      ],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel",
+            "loan",
+            "frequency",
+            "ownership"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel",
+            "frequency",
+            "loan",
+            "ownership"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel",
+            "frequency",
+            "loan",
+            "ownership"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel",
+            "frequency",
+            "loan",
+            "ownership"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": true,
+          "recall_at_20": true,
+          "mrr": 1.0,
+          "critical_complete": true,
+          "top5_groups": [
+            "channel",
+            "frequency",
+            "loan",
+            "ownership"
+          ]
+        }
+      },
+      "supported_items": 1,
+      "total_items": 1,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.02,
+      "total_ms": 36.63,
+      "attributions": [],
+      "status": "PASS"
+    },
+    {
+      "case_id": "MISS01",
+      "category": "missing_evidence",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "insufficient",
+      "actual_kind": "insufficient",
+      "kind_ok": true,
+      "expected_groups": [],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": []
+        },
+        "B_dense": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": []
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": []
+        },
+        "D_rerank": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": []
+        },
+        "E_group_expansion": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": []
+        }
+      },
+      "supported_items": 0,
+      "total_items": 0,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.03,
+      "total_ms": 13.2,
+      "attributions": [],
+      "status": "PASS"
+    },
+    {
+      "case_id": "MISS02",
+      "category": "missing_evidence",
+      "as_of": "2030-01-10T02:00:00+00:00",
+      "expected_kind": "insufficient",
+      "actual_kind": "insufficient",
+      "kind_ok": true,
+      "expected_groups": [],
+      "stages": {
+        "A_bm25": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": [
+            "loan",
+            "dist_material_02",
+            "dist_sla_02",
+            "dist_bank_01",
+            "dist_cancel_01"
+          ]
+        },
+        "B_dense": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": [
+            "loan",
+            "dist_loan_repay_01",
+            "dist_loan_prepay_01",
+            "frequency",
+            "dist_material_02"
+          ]
+        },
+        "C_hybrid_rrf": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": [
+            "loan",
+            "dist_material_02",
+            "dist_bank_01",
+            "dist_cancel_01",
+            "frequency"
+          ]
+        },
+        "D_rerank": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": [
+            "loan",
+            "dist_loan_repay_01",
+            "dist_loan_prepay_01",
+            "frequency",
+            "dist_material_02"
+          ]
+        },
+        "E_group_expansion": {
+          "recall_at_5": null,
+          "recall_at_20": null,
+          "mrr": null,
+          "critical_complete": null,
+          "top5_groups": [
+            "loan",
+            "dist_loan_repay_01",
+            "dist_loan_prepay_01",
+            "frequency",
+            "dist_material_02"
+          ]
+        }
+      },
+      "supported_items": 0,
+      "total_items": 0,
+      "forbidden_leaked": [],
+      "first_event_ms": 0.02,
+      "total_ms": 52.4,
+      "attributions": [],
+      "status": "PASS"
+    }
+  ],
+  "status": "FAIL"
+}
