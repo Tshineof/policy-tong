@@ -1,0 +1,504 @@
+.page {
+  min-height: 100vh;
+  background: var(--reader-bg);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--border-default);
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.headerLeft,
+.headerRight {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.userTag {
+  font-size: 12px;
+  background: var(--blue-soft);
+  color: var(--blue-primary);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.loginPage {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sidebar-bg);
+  padding: 24px;
+}
+
+.loginCard {
+  width: 100%;
+  max-width: 400px;
+  background: #ffffff;
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  padding: 28px;
+}
+
+.loginBrand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--blue-primary);
+  margin-bottom: 8px;
+}
+
+.loginBrand h1 {
+  font-size: 20px;
+  color: var(--text-primary);
+}
+
+.loginSubtitle {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  margin-bottom: 18px;
+}
+
+.loginForm,
+.formStack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.loginFooter {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.mainGrid {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 20px;
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 20px;
+}
+
+@media (max-width: 960px) {
+  .mainGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.reviewLayout {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 20px;
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 20px;
+}
+
+@media (max-width: 1060px) {
+  .reviewLayout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.reviewMain {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.panel {
+  background: #ffffff;
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.panelTitle {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.subTitle {
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 8px;
+}
+
+.modeTabs {
+  display: flex;
+  gap: 8px;
+}
+
+.tab,
+.tabActive {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  border: 1px solid var(--border-default);
+}
+
+.tabActive {
+  background: var(--blue-soft);
+  color: var(--blue-primary);
+  border-color: var(--blue-border);
+  font-weight: 600;
+}
+
+.row2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.dateRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.field input,
+.field select {
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  padding: 7px 10px;
+  background: #ffffff;
+}
+
+.checkField,
+.checkSmall {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.checklistBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 8px 10px;
+  background: #f8fafc;
+  border-radius: 8px;
+}
+
+.primaryBtn,
+.primaryBtnSm,
+.secondaryBtn,
+.dangerBtn,
+.dangerBtnSm,
+.ghostBtn,
+.quoteBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.primaryBtn {
+  background: var(--blue-primary);
+  color: #ffffff;
+  padding: 9px 16px;
+  font-size: 14px;
+}
+
+.primaryBtnSm {
+  background: var(--blue-primary);
+  color: #ffffff;
+  padding: 5px 11px;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.secondaryBtn {
+  background: #ffffff;
+  border: 1px solid var(--border-default);
+  color: var(--text-primary);
+  padding: 5px 11px;
+  font-size: 12px;
+}
+
+.dangerBtn {
+  background: var(--status-danger);
+  color: #ffffff;
+  padding: 9px 16px;
+  font-size: 14px;
+}
+
+.dangerBtnSm {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+  border: 1px solid #fecdd3;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+.ghostBtn {
+  padding: 5px 10px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.quoteBtn {
+  background: var(--blue-soft);
+  color: var(--blue-primary);
+  border: 1px solid var(--blue-border);
+  padding: 3px 9px;
+  font-size: 12px;
+}
+
+.listStack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.listCard,
+.claimCard {
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.claimP1 {
+  border-left: 4px solid var(--status-danger);
+}
+
+.claimP2 {
+  border-left: 4px solid var(--status-warn);
+}
+
+.cardRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.claimTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.riskChip {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #f1f5f9;
+}
+
+.statusChip {
+  font-size: 12px;
+  background: #f1f5f9;
+  color: var(--text-secondary);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.batchTag {
+  font-size: 12px;
+  color: var(--status-ok);
+  background: var(--status-ok-bg);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.claimText {
+  font-size: 15px;
+  color: var(--text-primary);
+}
+
+.abGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  background: #f8fafc;
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.abCol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.findingLine {
+  color: var(--text-secondary);
+}
+
+.decisionBar,
+.withdrawBar,
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.reasonInput {
+  flex: 1;
+  min-width: 180px;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.okBox {
+  background: var(--status-ok-bg);
+  color: var(--status-ok);
+  border: 1px solid #a7f3d0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.errorBox {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+  border: 1px solid #fecdd3;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.warnBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--status-warn-bg);
+  color: var(--status-warn);
+  border: 1px solid #fde68a;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.jobBox {
+  background: var(--blue-soft);
+  border: 1px solid var(--blue-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.progressInfo,
+.metaText {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.errorText {
+  font-size: 12px;
+  color: var(--status-danger);
+}
+
+.warnText {
+  font-size: 12px;
+  color: var(--status-warn);
+}
+
+.revLink {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.segmentsBox {
+  background: #f8fafc;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 13px;
+}
+
+.segmentsBox ol {
+  padding-left: 20px;
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.segMeta {
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+
+.quoteAside {
+  background: #ffffff;
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  padding: 16px;
+  align-self: start;
+  position: sticky;
+  top: 20px;
+}
+
+.quoteAside h3 {
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+.quoteCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quoteText {
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.highlightMark {
+  background: var(--mark-bg);
+  padding: 1px 3px;
+  border-radius: 3px;
+}
+
+.centerMsg {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--text-tertiary);
+}
