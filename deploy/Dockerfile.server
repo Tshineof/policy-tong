@@ -13,6 +13,9 @@ COPY server/ ./
 COPY tests/fixtures/ ../tests/fixtures/
 COPY schemas/ ../schemas/
 
+ARG PIP_INDEX_URL=https://pypi.org/simple
+ENV PIP_INDEX_URL=${PIP_INDEX_URL} \
+    UV_DEFAULT_INDEX=${PIP_INDEX_URL}
 RUN pip install --no-cache-dir uv && uv pip install --system --no-cache .
 
 RUN mkdir -p /data/blobs && chmod 700 /data/blobs
