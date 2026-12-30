@@ -59,6 +59,7 @@ class ProviderCallMeta:
     prompt_version: str
     latency_ms: int
     usage: dict[str, Any] = field(default_factory=dict)
+    retries: int = 0
 
 
 @dataclass

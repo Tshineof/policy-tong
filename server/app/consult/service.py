@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import re
+import time
 import uuid
 from collections.abc import AsyncGenerator
 from datetime import timedelta
@@ -24,6 +26,7 @@ from app.consult.templates import (
 from app.core.clock import utc_now
 from app.core.config import get_settings
 from app.core.errors import AppError
+from app.core.observability import get_current_trace, log_event, safe_text_fingerprint
 from app.db.models import ConsultationAttempt
 from app.providers.registry import get_provider_bundle
 from app.retrieval.service import (
@@ -31,6 +34,8 @@ from app.retrieval.service import (
     check_evidence,
     hybrid_retrieve,
 )
+
+logger = logging.getLogger("policy_tong.consult")
 
 MAX_CLARIFY_SLOTS = 3
 _PHONE_OR_HOTLINE_RE = re.compile(r"12329|400-\d[\d-]+|0\d{2,3}-\d{7,8}|(?<!\d)1[3-9]\d{9}(?!\d)")
@@ -217,10 +222,46 @@ async def stream_consultation(
 ) -> AsyncGenerator[str, None]:
     """Produce strictly ordered, protocol-validated SSE frames per TECH_SPEC 7.2."""
     seq = 0
+    t0 = time.perf_counter()
+    first_event_ms: float | None = None
+    q_fp = safe_text_fingerprint(question)
 
     def emit(event_name: str, data: dict[str, Any]) -> str:
-        nonlocal seq
+        nonlocal seq, first_event_ms
         seq += 1
+        if first_event_ms is None:
+            first_event_ms = round((time.perf_counter() - t0) * 1000, 2)
+        if event_name == "result":
+            trace_acc = get_current_trace()
+            log_event(
+                logger,
+                "consultation_completed",
+                consultation_request_id=str(request_id),
+                turn=turn,
+                region=region,
+                subject=subject,
+                query_len=q_fp["len"],
+                query_sha256_prefix=q_fp["sha256_prefix"],
+                result_kind=data.get("kind"),
+                citation_count=len(data.get("citations", [])),
+                item_count=len(data.get("items", [])),
+                degraded_reasons=data.get("degraded", []),
+                first_event_ms=first_event_ms,
+                total_ms=round((time.perf_counter() - t0) * 1000, 2),
+                telemetry=trace_acc.summary() if trace_acc else None,
+            )
+        elif event_name == "error":
+            log_event(
+                logger,
+                "consultation_error",
+                level=logging.WARNING,
+                consultation_request_id=str(request_id),
+                turn=turn,
+                region=region,
+                error_code=data.get("code"),
+                retryable=data.get("retryable"),
+                total_ms=round((time.perf_counter() - t0) * 1000, 2),
+            )
         return _format_sse_event(seq, event_name, data)
 
     # 1. Understanding stage
@@ -250,7 +291,7 @@ async def stream_consultation(
         reply=reply,
     )
     effective_region = detect_region_from_text(
-        question, region, demo_mode=settings.demo_mode
+        question, region, demo_mode=settings.effective_demo_mode
     )
     matter_code, purpose, needs_matter_clarify = classify_matter_and_purpose(
         question, merged_facts

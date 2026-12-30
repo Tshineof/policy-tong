@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import math
 import re
 import time
@@ -8,6 +9,7 @@ from typing import Any
 
 import jieba
 
+from app.core.observability import ModelCallMetric, get_current_trace, log_event
 from app.providers.base import (
     CrossReviewItemVerdict,
     CrossReviewOutput,
@@ -17,6 +19,48 @@ from app.providers.base import (
     QuoteRef,
     RerankResultItem,
 )
+
+logger = logging.getLogger("policy_tong.providers.stub")
+
+
+def _record_stub_call(
+    *,
+    operation: str,
+    model_id: str,
+    latency_ms: int,
+    prompt_tokens: int = 0,
+    completion_tokens: int = 0,
+) -> None:
+    metric = ModelCallMetric(
+        provider="stub",
+        operation=operation,
+        model_id=model_id,
+        latency_ms=latency_ms,
+        prompt_tokens=prompt_tokens,
+        completion_tokens=completion_tokens,
+        total_tokens=prompt_tokens + completion_tokens,
+        cost_cny=0.0,
+        retries=0,
+        breaker_state="closed",
+        status="ok",
+    )
+    trace = get_current_trace()
+    if trace is not None:
+        trace.record_model_call(metric)
+    log_event(
+        logger,
+        "model_call_completed",
+        level=logging.DEBUG,
+        provider="stub",
+        operation=operation,
+        model_id=model_id,
+        latency_ms=latency_ms,
+        total_tokens=prompt_tokens + completion_tokens,
+        estimated_cost_cny=0.0,
+        retries=0,
+        breaker_state="closed",
+        status="ok",
+    )
 
 # Domain concept clusters for deterministic local semantic embedding & rerank.
 # Allows offline semantic recall tests (e.g., "爱人" <-> "配偶", "物管费" <-> "物业费")
@@ -79,8 +123,16 @@ class StubEmbeddingProvider:
         self.call_count = 0
 
     async def embed_texts(self, texts: list[str]) -> list[list[float]]:
+        t0 = time.perf_counter()
         self.call_count += 1
-        return [deterministic_embedding(t, self.dimensions) for t in texts]
+        vecs = [deterministic_embedding(t, self.dimensions) for t in texts]
+        _record_stub_call(
+            operation="embed_texts",
+            model_id=self.model_id,
+            latency_ms=max(1, int((time.perf_counter() - t0) * 1000)),
+            prompt_tokens=sum(max(1, len(t) // 2) for t in texts),
+        )
+        return vecs
 
 
 class StubRerankProvider:
@@ -91,14 +143,28 @@ class StubRerankProvider:
     async def rerank(
         self, query: str, documents: list[str], top_n: int | None = None
     ) -> list[RerankResultItem]:
+        t0 = time.perf_counter()
         self.call_count += 1
         q_vec = deterministic_embedding(query, 1024)
+        q_toks = {t.strip().lower() for t in jieba.lcut(query) if len(t.strip()) >= 2}
         scored: list[RerankResultItem] = []
         for idx, doc in enumerate(documents):
             d_vec = deterministic_embedding(doc, 1024)
             cosine = sum(a * b for a, b in zip(q_vec, d_vec, strict=True))
-            scored.append(RerankResultItem(index=idx, score=round(float(cosine), 6)))
+            if q_toks:
+                d_toks = {t.strip().lower() for t in jieba.lcut(doc) if len(t.strip()) >= 2}
+                lexical_cov = len(q_toks & d_toks) / len(q_toks)
+            else:
+                lexical_cov = 0.0
+            blended = 0.72 * float(cosine) + 0.28 * lexical_cov
+            scored.append(RerankResultItem(index=idx, score=round(blended, 6)))
         scored.sort(key=lambda item: (-item.score, item.index))
+        _record_stub_call(
+            operation="rerank",
+            model_id=self.model_id,
+            latency_ms=max(1, int((time.perf_counter() - t0) * 1000)),
+            prompt_tokens=max(1, len(query) // 2) + sum(max(1, len(d) // 2) for d in documents),
+        )
         if top_n is not None:
             return scored[:top_n]
         return scored
@@ -268,6 +334,13 @@ class StubReviewModelProvider:
             latency_ms=max(1, int((time.perf_counter() - t0) * 1000)),
             usage={"prompt_tokens": 200, "completion_tokens": 120},
         )
+        _record_stub_call(
+            operation="extract_claims",
+            model_id=self.model_id,
+            latency_ms=meta.latency_ms,
+            prompt_tokens=200,
+            completion_tokens=120,
+        )
         return out, meta
 
     async def cross_review(
@@ -353,5 +426,13 @@ class StubConsultModelProvider:
         missing: list[str],
         default_summary: str,
     ) -> str:
+        t0 = time.perf_counter()
         self.call_count += 1
+        _record_stub_call(
+            operation="compose_summary",
+            model_id=self.model_id,
+            latency_ms=max(1, int((time.perf_counter() - t0) * 1000)),
+            prompt_tokens=max(1, len(question) // 2),
+            completion_tokens=max(1, len(default_summary) // 2),
+        )
         return default_summary

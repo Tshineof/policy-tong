@@ -4,6 +4,7 @@ import asyncio
 import contextlib
 import logging
 import signal
+import time
 import uuid
 from datetime import timedelta
 
@@ -12,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.clock import utc_now
 from app.core.config import get_settings
+from app.core.observability import bind_request_context, log_event
 from app.core.winloop import run_async
 from app.db.models import Job
 from app.db.session import get_session_factory
@@ -85,50 +87,86 @@ async def process_claimed_job(
     renew_task = asyncio.create_task(
         _renew_lease_loop(session_factory, job.id, job.lease_token, stop_event)
     )
-    try:
-        if job.type == "ingest_source":
+    t0 = time.perf_counter()
+    with bind_request_context(f"job:{job.id}", with_trace=True) as trace_acc:
+        log_event(
+            logger,
+            "worker_job_started",
+            job_id=str(job.id),
+            job_type=job.type,
+            attempt=job.attempt,
+            revision_id=str(job.revision_id) if job.revision_id else None,
+            source_id=str(job.source_id) if job.source_id else None,
+        )
+        try:
+            if job.type == "ingest_source":
+                async with session_factory() as db:
+                    fresh = await db.get(Job, job.id)
+                    if fresh and fresh.lease_token == job.lease_token:
+                        await execute_ingest_job(db, fresh, expected_lease_token=job.lease_token)
+            elif job.type == "analyze_revision":
+                assert job.revision_id is not None
+                graph = build_review_graph(session_factory)
+                await graph.ainvoke(
+                    {
+                        "job_id": str(job.id),
+                        "revision_id": str(job.revision_id),
+                        "input_hash": job.input_hash,
+                        "lease_token": str(job.lease_token),
+                    }
+                )
+            elif job.type == "build_index":
+                async with session_factory() as db:
+                    fresh = await db.get(Job, job.id)
+                    if fresh and fresh.lease_token == job.lease_token:
+                        await execute_build_index_job(db, fresh, expected_lease_token=job.lease_token)
+            else:
+                async with session_factory() as db:
+                    fresh = await db.get(Job, job.id)
+                    if fresh:
+                        fresh.state = "failed"
+                        fresh.last_error = f"Unknown job type: {job.type}"
+                        await db.commit()
             async with session_factory() as db:
-                fresh = await db.get(Job, job.id)
-                if fresh and fresh.lease_token == job.lease_token:
-                    await execute_ingest_job(db, fresh, expected_lease_token=job.lease_token)
-        elif job.type == "analyze_revision":
-            assert job.revision_id is not None
-            graph = build_review_graph(session_factory)
-            await graph.ainvoke(
-                {
-                    "job_id": str(job.id),
-                    "revision_id": str(job.revision_id),
-                    "input_hash": job.input_hash,
-                    "lease_token": str(job.lease_token),
-                }
+                done_job = await db.get(Job, job.id)
+                final_state = done_job.state if done_job else "unknown"
+                final_error = done_job.last_error if done_job else None
+            log_event(
+                logger,
+                "worker_job_finished",
+                job_id=str(job.id),
+                job_type=job.type,
+                attempt=job.attempt,
+                status=final_state,
+                error=final_error,
+                latency_ms=round((time.perf_counter() - t0) * 1000, 2),
+                telemetry=trace_acc.summary() if trace_acc else None,
             )
-        elif job.type == "build_index":
+        except Exception as exc:
+            log_event(
+                logger,
+                "worker_job_failed",
+                level=logging.ERROR,
+                job_id=str(job.id),
+                job_type=job.type,
+                attempt=job.attempt,
+                error_type=type(exc).__name__,
+                error=str(exc)[:240],
+                latency_ms=round((time.perf_counter() - t0) * 1000, 2),
+            )
             async with session_factory() as db:
                 fresh = await db.get(Job, job.id)
                 if fresh and fresh.lease_token == job.lease_token:
-                    await execute_build_index_job(db, fresh, expected_lease_token=job.lease_token)
-        else:
-            async with session_factory() as db:
-                fresh = await db.get(Job, job.id)
-                if fresh:
                     fresh.state = "failed"
-                    fresh.last_error = f"Unknown job type: {job.type}"
+                    fresh.last_error = f"{type(exc).__name__}: {exc}"
+                    fresh.lease_until = None
+                    fresh.lease_token = None
                     await db.commit()
-    except Exception as exc:
-        logger.exception("Worker failed job %s: %s", job.id, exc)
-        async with session_factory() as db:
-            fresh = await db.get(Job, job.id)
-            if fresh and fresh.lease_token == job.lease_token:
-                fresh.state = "failed"
-                fresh.last_error = f"{type(exc).__name__}: {exc}"
-                fresh.lease_until = None
-                fresh.lease_token = None
-                await db.commit()
-    finally:
-        stop_event.set()
-        renew_task.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await renew_task
+        finally:
+            stop_event.set()
+            renew_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await renew_task
 
 
 async def run_pending_jobs_once(
@@ -149,6 +187,8 @@ async def run_pending_jobs_once(
 
 async def run_worker_forever() -> None:
     settings = get_settings()
+    if settings.app_env.lower() == "production":
+        settings.validate_runtime_config()
     factory = get_session_factory()
     stop = asyncio.Event()
 

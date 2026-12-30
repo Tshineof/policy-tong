@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import math
 import random
 import re
@@ -12,6 +13,13 @@ import httpx
 from pydantic import ValidationError
 
 from app.core.config import get_settings
+from app.core.observability import (
+    ModelCallMetric,
+    estimate_cost_cny,
+    get_current_request_id,
+    get_current_trace,
+    log_event,
+)
 from app.providers.base import (
     CrossReviewOutput,
     ExtractionOutput,
@@ -20,6 +28,8 @@ from app.providers.base import (
     ProviderTransientError,
     RerankResultItem,
 )
+
+logger = logging.getLogger("policy_tong.providers")
 
 
 def _strip_json_fences(raw: str) -> str:
@@ -61,6 +71,71 @@ class CircuitBreaker:
         if self.consecutive_failures >= self.failure_threshold:
             self.opened_at = time.monotonic()
 
+    @property
+    def state(self) -> str:
+        if self.opened_at is None:
+            return "closed"
+        if (time.monotonic() - self.opened_at) < self.cooldown_sec:
+            return "open"
+        return "half_open"
+
+
+def _record_and_log_model_call(
+    *,
+    provider: str,
+    operation: str,
+    model_id: str,
+    latency_ms: int,
+    usage: dict[str, Any] | None = None,
+    retries: int = 0,
+    breaker_state: str = "closed",
+    status: str = "ok",
+    degraded_reason: str | None = None,
+) -> None:
+    usage_dict = usage or {}
+    prompt_tokens = int(usage_dict.get("prompt_tokens") or usage_dict.get("input_tokens") or 0)
+    completion_tokens = int(
+        usage_dict.get("completion_tokens") or usage_dict.get("output_tokens") or 0
+    )
+    total_tokens = int(usage_dict.get("total_tokens") or (prompt_tokens + completion_tokens))
+    cost_cny = estimate_cost_cny(model_id, prompt_tokens, completion_tokens, is_stub=False)
+
+    metric = ModelCallMetric(
+        provider=provider,
+        operation=operation,
+        model_id=model_id,
+        latency_ms=latency_ms,
+        prompt_tokens=prompt_tokens,
+        completion_tokens=completion_tokens,
+        total_tokens=total_tokens,
+        cost_cny=cost_cny,
+        retries=retries,
+        breaker_state=breaker_state,
+        status=status,
+        degraded_reason=degraded_reason,
+    )
+    trace = get_current_trace()
+    if trace is not None:
+        trace.record_model_call(metric)
+
+    log_event(
+        logger,
+        "model_call_completed" if status == "ok" else "model_call_failed",
+        level=logging.INFO if status == "ok" else logging.WARNING,
+        provider=provider,
+        operation=operation,
+        model_id=model_id,
+        latency_ms=latency_ms,
+        prompt_tokens=prompt_tokens,
+        completion_tokens=completion_tokens,
+        total_tokens=total_tokens,
+        estimated_cost_cny=cost_cny,
+        retries=retries,
+        breaker_state=breaker_state,
+        status=status,
+        degraded_reason=degraded_reason,
+    )
+
 
 async def _post_with_retry(
     *,
@@ -71,10 +146,14 @@ async def _post_with_retry(
     total_timeout: float,
     breaker: CircuitBreaker,
     max_retries: int = 2,
-) -> httpx.Response:
+) -> tuple[httpx.Response, int]:
     settings = get_settings()
     deadline = time.monotonic() + total_timeout
     last_exc: Exception | None = None
+    req_headers = dict(headers)
+    cur_req_id = get_current_request_id()
+    if cur_req_id and cur_req_id != "-" and "X-Request-ID" not in req_headers:
+        req_headers["X-Request-ID"] = cur_req_id
 
     for attempt in range(max_retries + 1):
         breaker.before_call()
@@ -86,12 +165,20 @@ async def _post_with_retry(
         connect_timeout = min(settings.upstream_connect_timeout_sec, remaining)
         timeout = httpx.Timeout(remaining, connect=connect_timeout)
         try:
-            resp = await client.post(url, headers=headers, json=json_body, timeout=timeout)
+            resp = await client.post(url, headers=req_headers, json=json_body, timeout=timeout)
         except (httpx.ConnectError, httpx.TimeoutException, httpx.NetworkError) as exc:
             breaker.on_transient_failure()
             last_exc = ProviderTransientError("UPSTREAM_NETWORK", str(exc))
             if attempt < max_retries:
                 delay = min(remaining - 0.1, (0.4 * (2**attempt)) + random.uniform(0.05, 0.25))
+                log_event(
+                    logger,
+                    "upstream_retry",
+                    level=logging.WARNING,
+                    attempt=attempt + 1,
+                    reason="UPSTREAM_NETWORK",
+                    breaker_state=breaker.state,
+                )
                 if delay > 0:
                     await asyncio.sleep(delay)
                 continue
@@ -119,6 +206,14 @@ async def _post_with_retry(
                 )
                 remaining = deadline - time.monotonic()
                 if backoff < remaining - 0.1:
+                    log_event(
+                        logger,
+                        "upstream_retry",
+                        level=logging.WARNING,
+                        attempt=attempt + 1,
+                        reason=f"UPSTREAM_{resp.status_code}",
+                        breaker_state=breaker.state,
+                    )
                     await asyncio.sleep(backoff)
                     continue
             raise last_exc
@@ -127,7 +222,7 @@ async def _post_with_retry(
             raise ProviderFatalError(f"UPSTREAM_{resp.status_code}", resp.text[:300])
 
         breaker.on_success()
-        return resp
+        return resp, attempt
 
     raise last_exc or ProviderTransientError("UPSTREAM_FAILED", "上游调用失败。")
 
@@ -149,7 +244,7 @@ class OpenAICompatReviewProvider:
         self.breaker = breaker or CircuitBreaker()
 
     async def _chat_messages(
-        self, messages: list[dict[str, str]], total_timeout: float
+        self, messages: list[dict[str, str]], total_timeout: float, *, operation: str = "review_chat"
     ) -> tuple[str, ProviderCallMeta]:
         t0 = time.perf_counter()
         headers = {
@@ -162,23 +257,48 @@ class OpenAICompatReviewProvider:
             "response_format": {"type": "json_object"},
             "messages": messages,
         }
-        async with httpx.AsyncClient() as client:
-            resp = await _post_with_retry(
-                client=client,
-                url=f"{self.base_url}/chat/completions",
-                headers=headers,
-                json_body=body,
-                total_timeout=total_timeout,
-                breaker=self.breaker,
+        try:
+            async with httpx.AsyncClient() as client:
+                resp, retries = await _post_with_retry(
+                    client=client,
+                    url=f"{self.base_url}/chat/completions",
+                    headers=headers,
+                    json_body=body,
+                    total_timeout=total_timeout,
+                    breaker=self.breaker,
+                )
+        except Exception as exc:
+            _record_and_log_model_call(
+                provider="openai_compat_review",
+                operation=operation,
+                model_id=self.model_id,
+                latency_ms=max(1, int((time.perf_counter() - t0) * 1000)),
+                breaker_state=self.breaker.state,
+                status="error",
+                degraded_reason=str(getattr(exc, "code", type(exc).__name__)),
             )
+            raise
         data = resp.json()
         content = str(data["choices"][0]["message"]["content"])
+        latency_ms = max(1, int((time.perf_counter() - t0) * 1000))
+        usage = data.get("usage", {})
         meta = ProviderCallMeta(
             model_id=self.model_id,
             reported_version=str(data.get("model", self.model_id)),
             prompt_version=self.prompt_version,
-            latency_ms=max(1, int((time.perf_counter() - t0) * 1000)),
-            usage=data.get("usage", {}),
+            latency_ms=latency_ms,
+            usage=usage,
+            retries=retries,
+        )
+        _record_and_log_model_call(
+            provider="openai_compat_review",
+            operation=operation,
+            model_id=self.model_id,
+            latency_ms=latency_ms,
+            usage=usage,
+            retries=retries,
+            breaker_state=self.breaker.state,
+            status="ok",
         )
         return content, meta
 
@@ -293,6 +413,7 @@ class DashScopeEmbeddingProvider:
 
     async def embed_texts(self, texts: list[str]) -> list[list[float]]:
         settings = get_settings()
+        t0 = time.perf_counter()
         headers = {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
@@ -303,17 +424,39 @@ class DashScopeEmbeddingProvider:
             "dimensions": self.dimensions,
             "encoding_format": "float",
         }
-        async with httpx.AsyncClient() as client:
-            resp = await _post_with_retry(
-                client=client,
-                url=f"{self.base_url}/embeddings",
-                headers=headers,
-                json_body=body,
-                total_timeout=settings.embedding_timeout_sec,
-                breaker=self.breaker,
-                max_retries=1,
+        try:
+            async with httpx.AsyncClient() as client:
+                resp, retries = await _post_with_retry(
+                    client=client,
+                    url=f"{self.base_url}/embeddings",
+                    headers=headers,
+                    json_body=body,
+                    total_timeout=settings.embedding_timeout_sec,
+                    breaker=self.breaker,
+                    max_retries=1,
+                )
+        except Exception as exc:
+            _record_and_log_model_call(
+                provider="dashscope_embedding",
+                operation="embed_texts",
+                model_id=self.model_id,
+                latency_ms=max(1, int((time.perf_counter() - t0) * 1000)),
+                breaker_state=self.breaker.state,
+                status="error",
+                degraded_reason=str(getattr(exc, "code", type(exc).__name__)),
             )
+            raise
         data = resp.json()
+        _record_and_log_model_call(
+            provider="dashscope_embedding",
+            operation="embed_texts",
+            model_id=self.model_id,
+            latency_ms=max(1, int((time.perf_counter() - t0) * 1000)),
+            usage=data.get("usage", {}),
+            retries=retries,
+            breaker_state=self.breaker.state,
+            status="ok",
+        )
         items = sorted(data["data"], key=lambda x: x["index"])
         vectors: list[list[float]] = []
         for item in items:
@@ -346,6 +489,7 @@ class DashScopeRerankProvider:
         self, query: str, documents: list[str], top_n: int | None = None
     ) -> list[RerankResultItem]:
         settings = get_settings()
+        t0 = time.perf_counter()
         headers = {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
@@ -357,17 +501,39 @@ class DashScopeRerankProvider:
         }
         if top_n is not None:
             body["parameters"]["top_n"] = top_n
-        async with httpx.AsyncClient() as client:
-            resp = await _post_with_retry(
-                client=client,
-                url=self.rerank_url,
-                headers=headers,
-                json_body=body,
-                total_timeout=settings.rerank_timeout_sec,
-                breaker=self.breaker,
-                max_retries=0,
+        try:
+            async with httpx.AsyncClient() as client:
+                resp, retries = await _post_with_retry(
+                    client=client,
+                    url=self.rerank_url,
+                    headers=headers,
+                    json_body=body,
+                    total_timeout=settings.rerank_timeout_sec,
+                    breaker=self.breaker,
+                    max_retries=0,
+                )
+        except Exception as exc:
+            _record_and_log_model_call(
+                provider="dashscope_rerank",
+                operation="rerank",
+                model_id=self.model_id,
+                latency_ms=max(1, int((time.perf_counter() - t0) * 1000)),
+                breaker_state=self.breaker.state,
+                status="error",
+                degraded_reason=str(getattr(exc, "code", type(exc).__name__)),
             )
+            raise
         data = resp.json()
+        _record_and_log_model_call(
+            provider="dashscope_rerank",
+            operation="rerank",
+            model_id=self.model_id,
+            latency_ms=max(1, int((time.perf_counter() - t0) * 1000)),
+            usage=data.get("usage", {}),
+            retries=retries,
+            breaker_state=self.breaker.state,
+            status="ok",
+        )
         results = data.get("output", {}).get("results", [])
         return [
             RerankResultItem(index=int(r["index"]), score=float(r["relevance_score"]))
@@ -392,8 +558,14 @@ class RealConsultModelProvider:
         self.breaker = breaker or CircuitBreaker()
 
     async def _chat_json(
-        self, system_prompt: str, user_payload: dict[str, Any], timeout_sec: float
+        self,
+        system_prompt: str,
+        user_payload: dict[str, Any],
+        timeout_sec: float,
+        *,
+        operation: str = "consult_chat",
     ) -> dict[str, Any]:
+        t0 = time.perf_counter()
         headers = {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
@@ -407,17 +579,39 @@ class RealConsultModelProvider:
                 {"role": "user", "content": json.dumps(user_payload, ensure_ascii=False)},
             ],
         }
-        async with httpx.AsyncClient() as client:
-            resp = await _post_with_retry(
-                client=client,
-                url=f"{self.base_url}/chat/completions",
-                headers=headers,
-                json_body=body,
-                total_timeout=timeout_sec,
-                breaker=self.breaker,
-                max_retries=1,
+        try:
+            async with httpx.AsyncClient() as client:
+                resp, retries = await _post_with_retry(
+                    client=client,
+                    url=f"{self.base_url}/chat/completions",
+                    headers=headers,
+                    json_body=body,
+                    total_timeout=timeout_sec,
+                    breaker=self.breaker,
+                    max_retries=1,
+                )
+        except Exception as exc:
+            _record_and_log_model_call(
+                provider="real_consult",
+                operation=operation,
+                model_id=self.model_id,
+                latency_ms=max(1, int((time.perf_counter() - t0) * 1000)),
+                breaker_state=self.breaker.state,
+                status="error",
+                degraded_reason=str(getattr(exc, "code", type(exc).__name__)),
             )
+            raise
         data = resp.json()
+        _record_and_log_model_call(
+            provider="real_consult",
+            operation=operation,
+            model_id=self.model_id,
+            latency_ms=max(1, int((time.perf_counter() - t0) * 1000)),
+            usage=data.get("usage", {}),
+            retries=retries,
+            breaker_state=self.breaker.state,
+            status="ok",
+        )
         content = str(data["choices"][0]["message"]["content"])
         parsed = json.loads(_strip_json_fences(content))
         if not isinstance(parsed, dict):

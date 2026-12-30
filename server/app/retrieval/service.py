@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import math
 import re
 import time
@@ -17,6 +18,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.clock import shanghai_today
 from app.core.config import get_settings
+from app.core.observability import get_current_trace, log_event, safe_text_fingerprint
 from app.core.security import sha256_text
 from app.db.models import (
     Claim,
@@ -34,6 +36,8 @@ from app.db.models import (
 from app.providers.base import EmbeddingProvider, RerankProvider
 from app.providers.registry import get_provider_bundle
 from app.publication.service import compute_manifest_hash, derive_business_effect
+
+logger = logging.getLogger("policy_tong.retrieval")
 
 CHUNK_VERSION = "chunk-v1"
 DOMAIN_TERMS = [
@@ -383,7 +387,9 @@ class RetrievalTrace:
     degraded: list[str]
     bm25_ms: int = 0
     dense_ms: int = 0
+    rrf_ms: int = 0
     rerank_ms: int = 0
+    expand_ms: int = 0
     both_failed: bool = False
 
 
@@ -1016,13 +1022,34 @@ async def hybrid_retrieve(
             both_failed=True,
         )
 
+    t_rrf = time.perf_counter()
     fused = fuse_rrf(
         bm25_hits,
         dense_hits,
         rrf_k=settings.rrf_k,
         top_n=settings.fusion_top_n,
     )
+    rrf_ms = max(1, int((time.perf_counter() - t_rrf) * 1000))
     if not fused:
+        q_fp = safe_text_fingerprint(query)
+        log_event(
+            logger,
+            "retrieval_completed",
+            region_code=region_code,
+            matter_code=matter_code,
+            query_len=q_fp["len"],
+            query_sha256_prefix=q_fp["sha256_prefix"],
+            bm25_count=len(bm25_hits),
+            dense_count=len(dense_hits),
+            fused_count=0,
+            selected_group_count=0,
+            bm25_ms=bm25_ms,
+            dense_ms=dense_ms,
+            rrf_ms=rrf_ms,
+            rerank_ms=0,
+            expand_ms=0,
+            degraded_reasons=degraded,
+        )
         return RetrievalTrace(
             active_set_ids=active_set_id_strs,
             active_revision_ids=active_rev_id_strs,
@@ -1034,6 +1061,7 @@ async def hybrid_retrieve(
             degraded=degraded,
             bm25_ms=bm25_ms,
             dense_ms=dense_ms,
+            rrf_ms=rrf_ms,
         )
 
     # Re-verify sets before external rerank
@@ -1052,6 +1080,7 @@ async def hybrid_retrieve(
             degraded=degraded + ["evidence_changed"],
             bm25_ms=bm25_ms,
             dense_ms=dense_ms,
+            rrf_ms=rrf_ms,
         )
 
     t_rr = time.perf_counter()
@@ -1066,17 +1095,80 @@ async def hybrid_retrieve(
     if rr_degraded:
         degraded.append("rerank_unavailable")
 
+    t_exp = time.perf_counter()
     groups = await expand_groups(db, selected_reps=selected_reps, active_set_ids=set_ids)
+    expand_ms = max(1, int((time.perf_counter() - t_exp) * 1000))
+
+    trace_acc = get_current_trace()
+    if trace_acc is not None:
+        trace_acc.record_retrieval(
+            bm25_ms=bm25_ms,
+            dense_ms=dense_ms,
+            rrf_ms=rrf_ms,
+            rerank_ms=rerank_ms,
+            expand_ms=expand_ms,
+            degraded=degraded,
+        )
+
+    q_fp = safe_text_fingerprint(query)
+    log_event(
+        logger,
+        "retrieval_completed",
+        region_code=region_code,
+        matter_code=matter_code,
+        query_len=q_fp["len"],
+        query_sha256_prefix=q_fp["sha256_prefix"],
+        active_sets=len(active_set_id_strs),
+        bm25_count=len(bm25_hits),
+        dense_count=len(dense_hits),
+        fused_count=len(fused),
+        reranked_count=len(selected_reps),
+        selected_group_count=len(groups),
+        bm25_ms=bm25_ms,
+        dense_ms=dense_ms,
+        rrf_ms=rrf_ms,
+        rerank_ms=rerank_ms,
+        expand_ms=expand_ms,
+        degraded_reasons=degraded,
+    )
 
     return RetrievalTrace(
         active_set_ids=active_set_id_strs,
         active_revision_ids=active_rev_id_strs,
-        bm25_hits=[{"unit_id": h.unit_id, "rank": h.rank, "score": h.score} for h in bm25_hits],
-        dense_hits=[{"unit_id": h.unit_id, "rank": h.rank, "score": h.score} for h in dense_hits],
+        bm25_hits=[
+            {
+                "unit_id": h.unit_id,
+                "group_id": h.group_id,
+                "revision_id": h.revision_id,
+                "claim_id": h.claim_id,
+                "evidence_ids": list(h.evidence_ids),
+                "canonical_text": h.canonical_text,
+                "rank": h.rank,
+                "score": h.score,
+            }
+            for h in bm25_hits
+        ],
+        dense_hits=[
+            {
+                "unit_id": h.unit_id,
+                "group_id": h.group_id,
+                "revision_id": h.revision_id,
+                "claim_id": h.claim_id,
+                "evidence_ids": list(h.evidence_ids),
+                "canonical_text": h.canonical_text,
+                "rank": h.rank,
+                "score": h.score,
+            }
+            for h in dense_hits
+        ],
         fused_hits=[
             {
                 "unit_id": f.unit_id,
                 "group_id": f.group_id,
+                "revision_id": f.revision_id,
+                "claim_id": f.claim_id,
+                "evidence_ids": list(f.evidence_ids),
+                "canonical_text": f.canonical_text,
                 "rrf_score": round(f.rrf_score, 6),
                 "bm25_rank": f.bm25_rank,
                 "dense_rank": f.dense_rank,
@@ -1087,6 +1179,10 @@ async def hybrid_retrieve(
             {
                 "unit_id": r.unit_id,
                 "group_id": r.group_id,
+                "revision_id": r.revision_id,
+                "claim_id": r.claim_id,
+                "evidence_ids": list(r.evidence_ids),
+                "canonical_text": r.canonical_text,
                 "rerank_score": r.rerank_score,
             }
             for r in selected_reps
@@ -1095,5 +1191,7 @@ async def hybrid_retrieve(
         degraded=degraded,
         bm25_ms=bm25_ms,
         dense_ms=dense_ms,
+        rrf_ms=rrf_ms,
         rerank_ms=rerank_ms,
+        expand_ms=expand_ms,
     )

@@ -52,6 +52,7 @@ from app.core.clock import shanghai_today, utc_now
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.idempotency import check_idempotency, save_idempotency
+from app.core.observability import bind_request_context
 from app.core.security import make_etag, parse_if_match
 from app.db.models import Job, Policy, Revision, Source
 from app.db.session import get_db
@@ -152,12 +153,13 @@ async def health_ready(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
 @router.get("/meta")
 async def get_meta() -> dict[str, Any]:
     settings = get_settings()
+    demo_mode = settings.effective_demo_mode
     return {
-        "demo_mode": settings.demo_mode,
-        "demo_banner_text": settings.demo_banner_text if settings.demo_mode else "",
+        "demo_mode": demo_mode,
+        "demo_banner_text": settings.demo_banner_text if demo_mode else "",
         "provider_mode": settings.provider_mode,
         "as_of_date": shanghai_today().isoformat(),
-        "regions": get_available_regions(demo_mode=settings.demo_mode),
+        "regions": get_available_regions(demo_mode=demo_mode),
         "matters": [{"code": k, "label": v} for k, v in MATTER_LABELS.items()],
     }
 
@@ -967,31 +969,32 @@ async def consult_stream(
         ) from exc
 
     async def event_generator() -> AsyncGenerator[bytes, None]:
-        raw_gen = stream_consultation(
-            db,
-            request_id=body.request_id,
-            turn=body.turn,
-            region=body.region,
-            subject=body.subject,
-            question=body.question,
-            facts_in=body.facts,
-            asked_slots_in=body.asked_slots,
-            reply=body.reply.model_dump() if body.reply else None,
-        )
-        async for raw_frame in raw_gen:
-            if await request.is_disconnected():
-                break
-            ev_id: str | None = None
-            ev_name: str | None = None
-            ev_data_str: str | None = None
-            for line in raw_frame.strip().splitlines():
-                if line.startswith("id: "):
-                    ev_id = line[4:]
-                elif line.startswith("event: "):
-                    ev_name = line[7:]
-                elif line.startswith("data: "):
-                    ev_data_str = line[6:]
-            yield format_sse_event(data_str=ev_data_str, event=ev_name, id=ev_id)
+        with bind_request_context(str(body.request_id), with_trace=True):
+            raw_gen = stream_consultation(
+                db,
+                request_id=body.request_id,
+                turn=body.turn,
+                region=body.region,
+                subject=body.subject,
+                question=body.question,
+                facts_in=body.facts,
+                asked_slots_in=body.asked_slots,
+                reply=body.reply.model_dump() if body.reply else None,
+            )
+            async for raw_frame in raw_gen:
+                if await request.is_disconnected():
+                    break
+                ev_id: str | None = None
+                ev_name: str | None = None
+                ev_data_str: str | None = None
+                for line in raw_frame.strip().splitlines():
+                    if line.startswith("id: "):
+                        ev_id = line[4:]
+                    elif line.startswith("event: "):
+                        ev_name = line[7:]
+                    elif line.startswith("data: "):
+                        ev_data_str = line[6:]
+                yield format_sse_event(data_str=ev_data_str, event=ev_name, id=ev_id)
 
     return EventSourceResponse(
         event_generator(),
